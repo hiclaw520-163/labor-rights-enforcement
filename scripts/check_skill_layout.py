@@ -70,7 +70,7 @@ def check_root(root, r):
         if p.name.startswith("."):
             continue
         (dirs if p.is_dir() else files).append(p.name)
-    extra_dirs = [d for d in dirs if d not in DIRS]
+    extra_dirs = [d for d in dirs if d not in DIRS and d != "dist"]  # dist=分发构建产物
     extra_files = [f for f in files if f not in ROOT_FILES]
     if extra_dirs:
         r.add(BAD, "顶层有规范外目录", "；".join(extra_dirs) + "（只允许 references/assets/scripts/data/docs）")
@@ -80,7 +80,7 @@ def check_root(root, r):
         r.add(OK, "顶层结构合规", "5 个目录 + SKILL.md/README.md")
 
 
-SKIP_DIRS = ("__pycache__", ".git", ".screenshots")  # 产物缓存/本地目录，不参与体检
+SKIP_DIRS = ("__pycache__", ".git", ".screenshots", "dist")  # 产物缓存/本地目录，不参与体检
 
 
 def check_flat(root, r):

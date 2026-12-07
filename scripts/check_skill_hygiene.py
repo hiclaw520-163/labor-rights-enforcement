@@ -17,7 +17,7 @@
 
 用法
     python3 scripts/check_skill_hygiene.py
-    python3 scripts/check_skill_hygiene.py --forbidden-file ../labor-case-archive/.hygiene/forbidden.txt
+    python3 scripts/check_skill_hygiene.py --forbidden-file ./你的案卷/.hygiene/forbidden.txt
     python3 scripts/check_skill_hygiene.py --forbidden-file ../…/forbidden.txt --history
 
 退出码：0 通过；1 有命中。
@@ -35,7 +35,7 @@ TEXT_SUFFIX = {".md", ".py", ".json", ".txt", ".yaml", ".yml", ".toml",
                ".html", ".csv", ".sh", ".js", ".css"}
 MEDIA_SUFFIX = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf", ".docx",
                 ".xlsx", ".xls", ".zip", ".mp4", ".mov", ".mp3", ".wav"}
-SKIP_DIRS = {".git", ".venv", "__pycache__", ".mypy_cache", ".pytest_cache"}
+SKIP_DIRS = {".git", ".venv", "__pycache__", ".mypy_cache", ".pytest_cache", "dist"}
 
 GENERIC = [
     ("18 位身份证／统一社会信用代码", re.compile(r"(?<!\d)\d{17}[\dXx](?!\d)")),

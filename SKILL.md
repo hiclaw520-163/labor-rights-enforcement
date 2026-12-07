@@ -226,7 +226,7 @@ python3 scripts/check_skill_hygiene.py
 
 # 2) 叠加本案指纹 + 扫 git 全历史（发布前必跑）
 python3 scripts/check_skill_hygiene.py \
-  --forbidden-file ../labor-case-archive/.hygiene/forbidden.txt --history
+  --forbidden-file ./你的案卷/.hygiene/forbidden.txt --history
 
 # 3) 结构与命名
 python3 scripts/check_skill_layout.py

@@ -8,7 +8,7 @@
 |---|---|
 | Skill ID | `labor-rights-enforcement` |
 | 中文名 | 劳动维权与执行全链路 |
-| 版本 | v1.14.3（当前）。**本文件只写现在怎么用**；每一版做了什么见 `docs/changelog.md`；每条机制「为什么存在、当初出的什么问题」见 `docs/evolution.md` |
+| 版本 | v1.15.1（当前）。**本文件只写现在怎么用**；每一版做了什么见 `docs/changelog.md`；每条机制「为什么存在、当初出的什么问题」见 `docs/evolution.md` |
 | 许可证 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | 适用地区 | **广东深圳**（默认）；其他地区只需替换 `data/regional-profile.json` 即可切换 |
 | 法律口径核实截止 | 2026-12 |
@@ -283,7 +283,7 @@ Skill 是"工具"，不是"案卷"。以下任何一项出现在 Skill 里都算
 ```bash
 python3 scripts/check_skill_hygiene.py                                   # 通用特征＋图片件＋金额写法
 python3 scripts/check_skill_hygiene.py \
-  --forbidden-file ../labor-case-archive/.hygiene/forbidden.txt --history  # 本案指纹＋git 全历史
+  --forbidden-file ./你的案卷/.hygiene/forbidden.txt --history  # 本案指纹＋git 全历史
 ```
 
 指纹文件每行一个敏感词（姓名／单位／信用代码／工号／金额），只放案卷、已进 `.gitignore`；`--history` 用 `git grep` 扫全部提交，专治"当前删了、历史还在"。
