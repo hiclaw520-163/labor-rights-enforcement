@@ -80,7 +80,7 @@ def compute(data):
             "per_day_paid": str(q(per_day)),
             "days": total_days,
             "amount": str(claim2),
-            "formula": f"{base:,.2f} ÷ {days} = {q(daily):,.2f}；× {rate*100:.0f}% = {q(per_day):,.2f}/日；× {total_days} 天",
+            "formula": f"{base:,.4f} ÷ {days} = {daily:,.4f}；× {rate*100:.0f}% = {per_day:,.4f}/日；× {total_days} 天（末位按未舍入值连乘）",
         })
 
     # ---- 请求 3：春节停工差额 ----
@@ -113,7 +113,25 @@ def compute(data):
                        + "（各年＝前后月到账均值 − 该年春节实收）",
         })
 
-    total = q(claim1 + claim2 + claim3)
+    # ---- 固定金额项（如律师费法定上限）：不套公式，按上限列示 ----
+    fixed_total = Decimal("0")
+    fixed_defs = []
+    for key, dfn in data.get("claim_definitions", {}).items():
+        parts = key.split("_")
+        if len(parts) == 2 and parts[0] == "claim" and parts[1].isdigit() and "fixed_amount" in dfn:
+            fixed_defs.append((int(parts[1]), dfn))
+    for no, dfn in sorted(fixed_defs):
+        amt = q(dfn["fixed_amount"])
+        fixed_total += amt
+        out["items"].append({
+            "no": no,
+            "item": dfn["item"],
+            "amount": str(amt),
+            "formula": dfn.get("formula", f"固定金额 {amt:,.2f}（法定上限，不计算）"),
+            "fixed": True,
+        })
+
+    total = q(claim1 + claim2 + claim3 + fixed_total)
     out["total"] = str(total)
 
     # ---- 可选：加班 ----
@@ -146,7 +164,7 @@ def compute(data):
         v1 = q(vpay - (total_paid if defs.get("deduct_payments") else Decimal("0")))
         variants[rule.get("label", "未命名")] = {
             "claim_1": str(v1),
-            "total": str(q(v1 + claim2 + claim3)),
+            "total": str(q(v1 + claim2 + claim3 + fixed_total)),
             "months": months,
             "note": rule.get("note", ""),
         }

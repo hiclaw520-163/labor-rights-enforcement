@@ -5,6 +5,7 @@
 
 | 版本 | 变更 | 起因 |
 |---|---|---|
+| v1.16.1 | `recalc.py` 支持**固定金额项**：`claim_definitions.claim_N` 带 `fixed_amount` 时按该金额列示（不套公式），并计入合计与各变体总计；第 2 项复算输出改按未舍入值显示（基数 4 位、日额 4 位），避免屏幕四舍五入后与文书差 0.02 | 律师费是「法定上限 5,000、按胜诉比例核定」的固定项，套不进欠薪／年假／停工的公式；此前只能在 `case.json` 手改合计，一算变体就漏加，复算与文书对不上 |
 | v1.16.0 | **公开化四件**：① `06_系统记录` 去掉代码托管/构建/数据库四个程序员预设子夹，改为「按实际使用的系统建夹」菜单（办公协作/邮箱/云文档/业务工单；代码构建列为技术岗特例），`scenes/system-trail.md` 重写为全岗位通用版；② `draft_facts.py` 问答式采集事实与理由初稿；③ `recalc.py --write` 重算结果直写 case.json；④ `make_amount_sheet.py --xlsx` Excel 台账；⑤ `switch_region.py`＋`data/regional-profiles.json` 多地区预设（深圳/北京/上海/广州/空模板），数据字段带来源，法规字段切完必须人工核实 | 这是**公开 Skill**，不是每个使用者都是程序员：预设四个开发类子夹等于把八成用户挡在门外；事实段整段手写门槛过高；claims 手抄容易漏同步；换城市要手抠十几个字段 | `scripts/`、`references/scenes/system-trail.md`、`data/regional-profiles.json`、`init_case.py` |
 | v1.15.2 | **修复 `fill_evidence.py` 缺口统计漏算**：「缺，需补强」的项原本不进缺口分析表（只有状态＝「无」才算缺失），导致看板低估缺口；缺口表现改为「完全缺失（🔴）」与「需补强（🟡）」两段并存，互不覆盖 | 用户填了「缺，需补强」的项，缺口分析却显示「不在表里」——统计口径窄于登记口径，等于给自己降级风险 | `scripts/fill_evidence.py` |
 | v1.15.1 | **分发构建**：`dist/` 作为打包输出目录（已 gitignore，两个体检脚本跳过）；全仓去溯源——清理掉案卷目录名、案卷规模指纹与 `git log` 示例里的真实路径；`.gitignore` 增 `dist/` | 把 Skill 发给别人时，包里带着 `.git`（remote、提交者）、命令示例里的本机路径、以及「某份几百文件的真实案卷」这类可反推的规模描述，等于把使用者的身份和经历一并交出去 | `dist/`、`check_skill_layout.py`、`check_skill_hygiene.py`、`SKILL.md`、`README.md`、`docs/` |
