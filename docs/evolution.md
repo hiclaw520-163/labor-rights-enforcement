@@ -63,6 +63,7 @@
 | EV-041 | v1.14.1 | README 去版本标记，历史集中到本文件；`check_case` 第 14 项兼容旧手册命名 | README 里「五之二（v1.1 新增）」这类补丁式标记越积越多，读者看到的是施工痕迹不是规则 | `README.md`、`docs/evolution.md` |
 | EV-042 | v1.14.2 | 全历史扫描后**把 git 历史重置为单条提交**；清掉注释里的真实姓名、模板里的真实日期示例；`desensitization.md` 增「示例日期一律占位、注释也算正文」；`generate_docs` 示例日期改占位 | 42 条历史里躺着 1 处真实姓名、4 个真实案卷日期、3 组真实量级金额——当前文件早已改干净，但 `git log -p` 一拉就全在；「改了文件」不等于「清了历史」 | `scripts/check_skill_hygiene.py`、`references/norms/case-file-standard.md`、`references/norms/desensitization.md` |
 | EV-043 | v1.14.3 | 新增 `sync_nav.py`：把 `case.json` 的阶段／金额／窗口／文书状态刷进`案卷说明.md` 仪表盘与律师包首页「五个数字」 | 走查卷实测：金额已重算（三万余元），仪表盘仍显示「当前 0.00」、律师包仍 25 处待填，`check_case` 第 9 项判失败——「算得对」和「写对了地方」是两件事 | `scripts/sync_nav.py` |
+| EV-044 | v1.15.0 | 证据按出具方做二级分组；`03_到岗与履职` 拆八个流程夹；新增 `06_系统记录`（代码/构建/工单/数据库）与现场卡 `scenes/system-trail.md`；`02_场景推演` 八夹、`03_依据件` 四夹落卷 | 真实案卷 440 文件 77 目录 vs 骨架卷 70/34：平铺编号在 20 份以上就失效；技术岗「在干活」的证据（提交/构建/工单）在技能里完全没有位置；场景卡只在技能里，案卷里没有对应工作区 | `scripts/init_case.py`（+31 个二级夹）、`references/norms/case-file-standard.md` 子目录表与命名总则、`references/scenes/system-trail.md` |
 
 ## 二、按主题看演进逻辑
 

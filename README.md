@@ -163,11 +163,11 @@ case.json           # 案件档案（AI 每次读它恢复上下文）
 labor-rights-enforcement/
 ├── SKILL.md                              # 主入口：阶段判断 + 角色守则 + 请律师流程
 ├── README.md                             # 本使用指南
-├── references/                           # 33 张知识卡，分五组（claims 案型 / process 程序 / norms 规范 / scenes 现场 / precedents 判例）
+├── references/                           # 34 张知识卡，分五组（claims 案型 / process 程序 / norms 规范 / scenes 现场 / precedents 判例）
 │   ├── claims/                           # 案型卡：欠薪、全流程、二倍工资、违法解除、加班年假、停工停产（6）
 │   ├── process/                          # 程序卡：监察、仲裁、诉讼、执行、刑事、请律师、律师包（7）
 │   ├── norms/                            # 规范卡：定性、举证、计算、文件规范、脱敏、采集、地方口径、边界（8）
-│   ├── scenes/                           # 现场卡：谈工资/被解除/拒签/门禁/递监察/开庭/社保公积金/律师费（8）
+│   ├── scenes/                           # 现场卡：谈工资/被解除/拒签/门禁/递监察/开庭/社保公积金/律师费/系统留痕（9）
 │   └── precedents/                       # 判例卡：加班举证/年假记录/裁判指引/引用纪律（4）
 ├── data/                                 # 地方口径数据源（唯一来源）
 │   ├── regional-profile.json             # 机器可读：最低工资/社平/律师费上限等

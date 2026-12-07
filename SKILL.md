@@ -61,12 +61,12 @@ compatibility: 需联网核验法条现行有效性
 | 「请律师」「律师费」「法援」「怎么给律师交接」 | `process/legal-representation-and-fees.md` | **`process/lawyer-pack.md`**（四件套规范）、assets/lawyer 包四件、assets/checklists/engagement-letter-checklist、assets/templates/fee-ledger-template |
 | 「能拿多少」「怎么算」 | `norms/calculation.md` | scripts/calculate_compensation.py |
 | 地方标准/数字 | `norms/regional-rules.md` | data/regional-profile.json；条号速查见该卡六之二 |
-| 「现在就在现场」「他让我签个字」「门禁刷不开」「明天去监察」「下周开庭」「社保公积金窗口」「律师费怎么谈」 | `scenes/` 八张现场卡（见下表） | norms/desensitization.md |
+| 「现在就在现场」「他让我签个字」「门禁刷不开」「明天去监察」「下周开庭」「社保公积金窗口」「律师费怎么谈」「他说我旷工」 | `scenes/` 九张现场卡（见下表） | norms/desensitization.md |
 | 「有判例吗」「这个判例能不能用」「裁判指引怎么说」「引哪个案号」 | `precedents/` 四张卡 | norms/evidence-burden.md |
 
-所有卡片均位于 `references/` 的五个分组下：`claims/`（案型：欠薪/二倍工资/解除/加班年假/全流程）、`process/`（程序：监察/仲裁/诉讼/执行/刑事/律师）、`norms/`（规范：定性/举证/计算/文件/脱敏/采集/地方口径/边界）、`scenes/`（现场：谈话/解除/签字/门禁/递监察/开庭/社保公积金/律师费）、`precedents/`（判例：加班举证/年假记录/裁判指引/引用纪律）。
+所有卡片均位于 `references/` 的五个分组下：`claims/`（案型：欠薪/二倍工资/解除/加班年假/全流程）、`process/`（程序：监察/仲裁/诉讼/执行/刑事/律师）、`norms/`（规范：定性/举证/计算/文件/脱敏/采集/地方口径/边界）、`scenes/`（现场：谈话/解除/签字/门禁/递监察/开庭/社保公积金/律师费/系统留痕）、`precedents/`（判例：加班举证/年假记录/裁判指引/引用纪律）。
 
-**`scenes/` 八张卡的分工**（现场用，一张只解决一个处境）：
+**`scenes/` 九张卡的分工**（现场用，一张只解决一个处境）：
 
 | 卡 | 什么时候翻 |
 |---|---|
@@ -77,7 +77,8 @@ compatibility: 需联网核验法条现行有效性
 | `scenes/inspection-day.md` | 去劳动监察递件当天 |
 | `scenes/hearing-cross-exam.md` | 开庭、质证、对方提异议 |
 | `scenes/social-fund-window.md` | 社保低基数、公积金差额 |
-| `scenes/lawyer-fee-talk.md` | 请律师、谈律师费 |`norms/calculation.md` 内含全部公式（N/N+1/2N/加班费/年假/二倍工资），**优先引用，不要在对话中重复罗列公式**。
+| `scenes/lawyer-fee-talk.md` | 请律师、谈律师费 |
+| `scenes/system-trail.md` | 被指旷工/怠工、打卡不全、远程或技术岗要证明在干活 |`norms/calculation.md` 内含全部公式（N/N+1/2N/加班费/年假/二倍工资），**优先引用，不要在对话中重复罗列公式**。
 
 ## 三、标准作业流程 SOP（每步固定加载物与产出物）
 

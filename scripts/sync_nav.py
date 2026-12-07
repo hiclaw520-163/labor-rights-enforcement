@@ -135,14 +135,22 @@ def main() -> None:
 
     lp = case_dir / "律师交接包" / "00-先读这一页.md"
     if lp.exists():
+        hard = [d for d in (case.get("deadlines") or []) if d.get("hard")]
+        hardest = min((d.get("date", "") for d in hard), default="") or "—"
         pairs = [
-            (r"\| [\d,\.]+ 元 \| 现在欠的工资[^|\n]*\|",
+            (r"\|[^|\n]*\|\s*现在欠[^\n|]*\|",
              f"| {claim1} 元 | 现在欠的工资 |", "欠薪数"),
-            (r"\| [\d,\.]+ 元 \| 主主张合计[^|\n]*\|",
+            (r"\|[^|\n]*\|\s*主主张合计[^\n|]*\|",
              f"| {total_s} 元 | 主主张合计 |", "合计数"),
+            (r"\|[^|\n]*\|\s*备选方案金额[^\n|]*\|",
+             "| — | 备选方案金额（如有） |", "备选方案"),
+            (r"\|[^|\n]*\|\s*最硬的时效截止日[^\n|]*\|",
+             f"| {hardest} | 最硬的时效截止日 |", "最硬时效"),
+            (r"\|[^|\n]*\|\s*若解除，N 的月数[^\n|]*\|",
+             "| 见 `03_金额计算/赔偿计算.md` | 若解除，N 的月数 |", "N 的月数"),
         ]
         done = patch_file(lp, pairs, a.dry_run)
-        print(f"律师包首页：{'、'.join(done) if done else '无匹配锚点（可能仍是模板态）'}")
+        print(f"律师包首页：{'、'.join(done) if done else '无匹配锚点'}")
     else:
         print("未找到 律师交接包/00-先读这一页.md")
 
