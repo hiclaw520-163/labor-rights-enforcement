@@ -8,7 +8,7 @@
 |---|---|
 | Skill ID | `labor-rights-enforcement` |
 | 中文名 | 劳动维权与执行全链路 |
-| 版本 | v1.14.2（当前）。**本文件只写现在怎么用**；每一版做了什么见 `docs/changelog.md`；每条机制「为什么存在、当初出的什么问题」见 `docs/evolution.md` |
+| 版本 | v1.14.3（当前）。**本文件只写现在怎么用**；每一版做了什么见 `docs/changelog.md`；每条机制「为什么存在、当初出的什么问题」见 `docs/evolution.md` |
 | 许可证 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | 适用地区 | **广东深圳**（默认）；其他地区只需替换 `data/regional-profile.json` 即可切换 |
 | 法律口径核实截止 | 2026-12 |
@@ -176,7 +176,7 @@ labor-rights-enforcement/
 │   ├── templates/                        # 模板 14：文书 10 ＋ 口径卡/办理手册/处境取用卡/案情陈述
 │   ├── checklists/                       # 清单 3：采集清单、委托合同清单、递件当天检查表
 │   └── lawyer/                           # 律师包四件：一页纸/委托须知/交付保密/问题清单
-├── scripts/                              # 16 个可运行脚本
+├── scripts/                              # 17 个可运行脚本
 │   ├── init_case.py                      # 一键建卷：--flat 单案 / 多案；--lawyer-pack 生成律师包
 │   ├── fill_evidence.py                  # 证据清单自动填充（含缺口分析）
 │   ├── calculate_compensation.py         # 算 N / N+1 / 2N / 二倍工资
@@ -192,7 +192,8 @@ labor-rights-enforcement/
 │   ├── check_skill_layout.py             # 查 Skill 自身目录/命名/计数/断链
 │   ├── check_lawyer_pack.py              # 律师包内容体检（已并入 check_case 第 9 项）
 │   ├── md_to_pdf.py                      # Markdown → A4 可打印 PDF（自动找 Chrome/Edge）
-│   └── make_amount_sheet.py              # 出《请求金额与计算说明》打印件（--pdf 直接出 A4）
+│   ├── make_amount_sheet.py              # 出《请求金额与计算说明》打印件（--pdf 直接出 A4）
+│   └── sync_nav.py                       # 导航件同步：仪表盘/律师包首页随 case.json 刷新
 └── docs/                                 # 验收演练记录（假数据）
 ```
 

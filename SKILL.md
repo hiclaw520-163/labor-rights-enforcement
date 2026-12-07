@@ -86,7 +86,7 @@ compatibility: 需联网核验法条现行有效性
 | ① 信息收集 | 建卷 + 追问关键事实 | `scripts/init_case.py`；按决策树选卡 | `case.json` 回填 + `01_当事人信息/`；建卷已生成 任务规划.md／办理主线.md 骨架 |
 | ② 资料研判 | 定性 + 时效关键日期链 | 本案主卡 + `process/arbitration-process.md` + `norms/evidence-burden.md` | `case.json.status`；`03_金额计算/时效核查.md`；任务规划「状态」列同步 |
 | ③ 资料整理 | 逐项计算 + 证据缺口匹配 + 登记取件表 | `norms/calculation.md` + calculate_compensation.py | `03_金额计算/赔偿计算.md`；证据清单补缺口列；`05_递交材料/00-清单.md` 逐号登记权威源、`01-按业务取件索引.md` 填 A/B/C/D |
-| ④ 生成文档 | 文书草稿 | 对应 `assets/templates/` 模板 | `04_文书草稿/`；同步 `case.json.claims`；主线总表加行 |
+| ④ 生成文档（出完跑 `sync_nav.py` 刷导航件） | 文书草稿 | 对应 `assets/templates/` 模板 | `04_文书草稿/`；同步 `case.json.claims`；主线总表加行 |
 | ⑤ 提交指引 | 去哪交、费用、后续期限 | 按阶段选仲裁/诉讼/执行/监察卡 | `06_行动时间线/行动时间线.md` + 下一步截止日 |
 
 跨会话接手三步：读案卷 `case.json` → `行动时间线.md` → `任务规划.md` 状态列，从卡住的步骤继续；进度变化先改 README「本案状态」仪表盘。时效临近（仲裁 1 年/执行 2 年）必须主动提醒。
@@ -141,6 +141,7 @@ compatibility: 需联网核验法条现行有效性
 - `scripts/check_skill_hygiene.py` — 查 Skill 是否被某案污染：身份证/手机/银行卡/绝对路径 + `--forbidden-file` 案件指纹（指纹文件放案卷，不放 Skill）
 - `scripts/check_skill_layout.py` — 查 Skill 自身：顶层白名单、二级分组白名单、命名规则、data 成对、README 数量、内部断链
 - `scripts/md_to_pdf.py` — **Markdown → A4 可打印 PDF**：自动找本机 Chrome/Edge 无头打印，中文与宽表友好；支持单文件与目录批量。递件要打印时用它，不要在案卷里另写一份
+- `scripts/sync_nav.py` — **导航件同步**：把 `case.json` 的最新数字刷进 `案卷说明.md` 的「本案状态」（阶段／主张金额／递件窗口／文书状态）与 `律师交接包/00-先读这一页.md` 的「五个数字」；只改锚点、幂等，金额或期限一变就跑一次
 - `scripts/make_amount_sheet.py` — **生成《请求金额与计算说明》打印件**：从 `计算数据.json` 经 `recalc` 出逐项公式表，`--pdf` 直接出 A4；产物落在 `05_递交材料/99_打印包/00-说明件/`（生成物，可删可重建）
 - `scripts/recalc.py` — **金额重算与对账**：读 `03_金额计算/计算数据.json`，按公式重算三项请求并与 `case.json.claims` 比对，不一致退出码 1。`--check` 不过就不许改文书、不许递件（用例见 `norms/calculation.md` 第十节）
 - `scripts/build_submission_pack.py` — **按业务线生成打印包**：解析 `05_递交材料/00-清单.md`（编号→权威源）与 `01-按业务取件索引.md`（A/B/C/D 各要几号），每次现取最新文件到 `99_打印包/`，自动报缺件与过期件；`--check-only` 只体检

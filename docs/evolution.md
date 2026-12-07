@@ -62,6 +62,7 @@
 | EV-040 | v1.14.0 | 现场层 8 张卡、判例层 4 张卡、建卷出指挥台与办理手册、`generate_docs` 读案卷直出、`md_to_pdf`、`make_amount_sheet`、口径卡模板 | 方法论全锁在真实案卷里；生成器只产 `XXX` 骨架；Skill 只有规则没有「现场说什么」 | `references/scenes/`、`references/precedents/`、`scripts/` |
 | EV-041 | v1.14.1 | README 去版本标记，历史集中到本文件；`check_case` 第 14 项兼容旧手册命名 | README 里「五之二（v1.1 新增）」这类补丁式标记越积越多，读者看到的是施工痕迹不是规则 | `README.md`、`docs/evolution.md` |
 | EV-042 | v1.14.2 | 全历史扫描后**把 git 历史重置为单条提交**；清掉注释里的真实姓名、模板里的真实日期示例；`desensitization.md` 增「示例日期一律占位、注释也算正文」；`generate_docs` 示例日期改占位 | 42 条历史里躺着 1 处真实姓名、4 个真实案卷日期、3 组真实量级金额——当前文件早已改干净，但 `git log -p` 一拉就全在；「改了文件」不等于「清了历史」 | `scripts/check_skill_hygiene.py`、`references/norms/case-file-standard.md`、`references/norms/desensitization.md` |
+| EV-043 | v1.14.3 | 新增 `sync_nav.py`：把 `case.json` 的阶段／金额／窗口／文书状态刷进`案卷说明.md` 仪表盘与律师包首页「五个数字」 | 走查卷实测：金额已重算（三万余元），仪表盘仍显示「当前 0.00」、律师包仍 25 处待填，`check_case` 第 9 项判失败——「算得对」和「写对了地方」是两件事 | `scripts/sync_nav.py` |
 
 ## 二、按主题看演进逻辑
 
