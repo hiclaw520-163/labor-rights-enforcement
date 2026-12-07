@@ -1,0 +1,37 @@
+{
+  "_readme": "多地区预设库。用法：python3 scripts/switch_region.py --city 北京 把预设写入 data/regional-profile.json。非深圳条目里的地方性法规字段（工资支付条例、风险代理禁令、律师费上限等）都是占位，切换后必须按本地规定逐项核实再填——宁可空着，不可抄错。verified_at 是数据核实月份。",
+  "presets": {
+    "深圳": {
+      "region": {"name": "深圳", "province": "广东"},
+      "minimum_wage": {"monthly": 2700, "hourly_part_time": 25.4, "effective_from": "2026-09-01", "source": "深圳市人力资源和社会保障局关于调整我市最低工资标准的通知"},
+      "avg_monthly_wage": {"annual_2025": 193884, "monthly": 16157, "triple_cap": 48471, "source": "深圳市统计局《2025年深圳市城镇单位就业人员年平均工资情况》(2026-07-24)"},
+      "local_rules_note": "见 regional-profile.json 的完整深圳口径（工资支付条例、律师费上限等均已在案）"
+    },
+    "北京": {
+      "region": {"name": "北京", "province": "北京"},
+      "minimum_wage": {"monthly": 2540, "hourly_part_time": 27.7, "effective_from": "2025-10-01", "source": "人社部《全国各省、自治区、直辖市最低工资标准情况（截至2025年10月1日）》；北京为单一档"},
+      "avg_monthly_wage": {"annual_2024": 224608, "monthly": 18717, "triple_cap": 56152, "source": "北京市统计局：2024年城镇非私营单位就业人员平均工资224608元；封顶口径以北京市人社局当年公布为准"},
+      "local_rules_note": "占位：北京最低工资不含个人缴纳五险一金（口径注意）；工资支付等地方规定须按北京现行规定核实填写"
+    },
+    "上海": {
+      "region": {"name": "上海", "province": "上海"},
+      "minimum_wage": {"monthly": 2740, "hourly_part_time": null, "effective_from": "2025-10-01", "source": "人社部《全国各省、自治区、直辖市最低工资标准情况（截至2025年10月1日）》；小时档以人社部表为准"},
+      "avg_monthly_wage": {"annual_2024": 232200, "monthly": 19350, "triple_cap": 58050, "source": "《中国统计年鉴2025》：2024年上海城镇非私营单位就业人员年平均工资232200元；封顶口径以上海人社局当年公布为准"},
+      "local_rules_note": "占位：上海最低工资同样不含个人缴纳五险一金；小时最低工资与地方规定须核实后补"
+    },
+    "广州": {
+      "region": {"name": "广州", "province": "广东"},
+      "minimum_wage": {"monthly": 2500, "hourly_part_time": 23.7, "effective_from": "2025-03-01", "source": "广东省人民政府《关于调整我省最低工资标准的通知》（2025-03-01起执行，广州执行一类标准）"},
+      "avg_monthly_wage": {"annual_2024": 159312, "monthly": 13276, "triple_cap": 39828, "source": "广州市统计局：2024年城镇非私营单位就业人员年平均工资159312元；封顶口径以广东省/广州人社部门规定为准"},
+      "local_rules_note": "占位：工资支付用《广东省工资支付条例》；其余地方性字段须核实后补"
+    },
+    "空模板": {
+      "region": {"name": "你的城市", "province": "你的省份"},
+      "minimum_wage": {"monthly": null, "hourly_part_time": null, "effective_from": null, "source": "查：省/市人社局官网→最低工资标准公告"},
+      "avg_monthly_wage": {"annual_2024": null, "monthly": null, "triple_cap": null, "source": "查：市统计局→城镇单位就业人员年平均工资（最新年度）"},
+      "local_rules_note": "占位：工资支付、律师费、风险代理等字段逐项按本地规定核实填写"
+    }
+  },
+  "verified_at": "2025-11",
+  "verify_hint": "每次正式使用前：①查本市人社局最低工资是否仍现行；②查市统计局最新年度平均工资；③地方性法规字段按本地核实。预设只是起点，不是终点。"
+}

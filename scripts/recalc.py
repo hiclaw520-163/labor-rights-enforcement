@@ -159,6 +159,8 @@ def main():
     ap.add_argument("--case-dir", default=".")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--write", action="store_true",
+                    help="把重算出的请求项与合计写回 case.json（claims/claims_total）")
     a = ap.parse_args()
     root = os.path.abspath(a.case_dir)
     DATA = os.path.join(root, DATA_REL)
@@ -187,6 +189,20 @@ def main():
     print("\n变体：")
     for k, v in r["variants"].items():
         print(f'  {k}：请求 1 改 {v["claim_1"]}，合计 {v["total"]}')
+
+    if a.write:
+        if not os.path.exists(CASE):
+            print(f"\n--write：找不到 {CASE}，未写入")
+        else:
+            c = load(CASE)
+            c["claims"] = [{"no": it["no"], "item": it["item"], "amount": it["amount"]}
+                           for it in r["items"]]
+            c["claims_total"] = r["total"]
+            with open(CASE, "w", encoding="utf-8") as f:
+                json.dump(c, f, ensure_ascii=False, indent=2)
+                f.write("\n")
+            print(f"\n--write：已把 {len(r['items'])} 项请求与合计 {r['total']} 写回 case.json")
+            print("  下一步：跑 scripts/sync_nav.py --case-dir . 刷新仪表盘与律师包首页")
 
     if not a.check:
         return

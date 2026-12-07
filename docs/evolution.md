@@ -66,6 +66,7 @@
 | EV-044 | v1.15.0 | 证据按出具方做二级分组；`03_到岗与履职` 拆八个流程夹；新增 `06_系统记录`（代码/构建/工单/数据库）与现场卡 `scenes/system-trail.md`；`02_场景推演` 八夹、`03_依据件` 四夹落卷 | 一份完整案卷（数百份材料、七十余个目录）对比新建骨架卷：平铺编号在 20 份以上就失效；技术岗「在干活」的证据（提交/构建/工单）在技能里完全没有位置；场景卡只在技能里，案卷里没有对应工作区 | `scripts/init_case.py`（+31 个二级夹）、`references/norms/case-file-standard.md` 子目录表与命名总则、`references/scenes/system-trail.md` |
 | EV-045 | v1.15.1 | 增加分发构建：`dist/` 输出目录、体检放行、全仓去溯源（案卷目录名／规模指纹／本机路径示例） | 直接打包会带出 `.git` 里的 remote 与提交者、命令示例里的本机路径，以及「几百份文件的完整案卷」这类能反推出使用者经历的描述——技术内容干净，不等于分发安全 | `dist/`、`check_skill_layout.py`、`check_skill_hygiene.py`、`docs/` |
 | EV-046 | v1.15.2 | 修 `fill_evidence` 缺口统计：漏算「缺，需补强」，改为缺失/需补强两段并存 | v1.14.0 前就报告过但一直没修的缺陷：统计口径（只认「无」）窄于登记口径（还有「缺，需补强」），看板会低估缺口 | `scripts/fill_evidence.py` |
+| EV-047 | v1.16.0 | 系统留痕从「程序员四夹」改「按实际系统建夹」；新增 `draft_facts.py`（问答出事实初稿）、`recalc --write`、`make_amount_sheet --xlsx`、多地区预设 `regional-profiles.json`＋`switch_region.py` | Skill 是公开的：预设 代码托管/构建发布/数据库 四夹，等于假定使用者是程序员，八成用户对着空夹发懵；事实段整段手写、claims 手抄、换城市手抠十几个字段——门槛都卡在非技术用户身上 | `scripts/init_case.py`、`references/scenes/system-trail.md`、`scripts/draft_facts.py`、`scripts/recalc.py`、`scripts/make_amount_sheet.py`、`scripts/switch_region.py`、`data/regional-profiles.json` |
 
 ## 二、按主题看演进逻辑
 

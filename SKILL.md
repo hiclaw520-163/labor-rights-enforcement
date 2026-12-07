@@ -143,9 +143,11 @@ compatibility: 需联网核验法条现行有效性
 - `scripts/check_skill_layout.py` — 查 Skill 自身：顶层白名单、二级分组白名单、命名规则、data 成对、README 数量、内部断链
 - `scripts/md_to_pdf.py` — **Markdown → A4 可打印 PDF**：自动找本机 Chrome/Edge 无头打印，中文与宽表友好；支持单文件与目录批量。递件要打印时用它，不要在案卷里另写一份
 - `scripts/sync_nav.py` — **导航件同步**：把 `case.json` 的最新数字刷进 `案卷说明.md` 的「本案状态」（阶段／主张金额／递件窗口／文书状态）与 `律师交接包/00-先读这一页.md` 的「五个数字」；只改锚点、幂等，金额或期限一变就跑一次
-- `scripts/make_amount_sheet.py` — **生成《请求金额与计算说明》打印件**：从 `计算数据.json` 经 `recalc` 出逐项公式表，`--pdf` 直接出 A4；产物落在 `05_递交材料/99_打印包/00-说明件/`（生成物，可删可重建）
-- `scripts/recalc.py` — **金额重算与对账**：读 `03_金额计算/计算数据.json`，按公式重算三项请求并与 `case.json.claims` 比对，不一致退出码 1。`--check` 不过就不许改文书、不许递件（用例见 `norms/calculation.md` 第十节）
+- `scripts/make_amount_sheet.py` — **生成《请求金额与计算说明》打印件**：从 `计算数据.json` 经 `recalc` 出逐项公式表，`--pdf` 直接出 A4、`--xlsx` 出 Excel 台账（两表：请求金额台账＋逐项拆解，给律师勾稽用）；产物落在 `05_递交材料/99_打印包/00-说明件/`（生成物，可删可重建）
+- `scripts/recalc.py` — **金额重算与对账**：读 `03_金额计算/计算数据.json`，按公式重算三项请求并与 `case.json.claims` 比对，不一致退出码 1。`--check` 不过就不许改文书、不许递件（用例见 `norms/calculation.md` 第十节）；**`--write` 把重算结果直接写回 `case.json`**（claims/claims_total），写完跑 `sync_nav.py` 刷新导航件
 - `scripts/build_submission_pack.py` — **按业务线生成打印包**：解析 `05_递交材料/00-清单.md`（编号→权威源）与 `01-按业务取件索引.md`（A/B/C/D 各要几号），每次现取最新文件到 `99_打印包/`，自动报缺件与过期件；`--check-only` 只体检
+- `scripts/draft_facts.py` — **问答式采集「事实与理由」**：15 个问题（入职/合同/岗位/工资/考勤/欠薪经过/催讨/离职/社保/加班/年假/书面材料…），拼成六段式初稿落在 `04_文书草稿/02_劳动仲裁/事实与理由-初稿.md`；支持 `--answers JSON` 非交互、`--demo` 演示；初稿**不写死金额**，只引「见请求 N」
+- `scripts/switch_region.py` — **切换地区口径**：`--list` 看预设（深圳/北京/上海/广州/空模板），`--city 北京` 把 `data/regional-profiles.json` 的预设写进 `regional-profile.json`；数据字段（最低工资/社平/封顶）带来源切换，**地方性法规字段一律置占位「须按本地规定核实」**，切完必须人工核实；`--case-dir` 可同步改案卷 region
 - `scripts/check_lawyer_pack.py` — 律师包内容体检：四件章节、版本头、金额/期限与 case.json 同步（已并入 `check_case.py` 第 9 项）
 - `assets/` — 21 件，分三组：`templates/`（投诉书/仲裁申请书/起诉状/执行申请书/调查取证申请书/送达地址确认书/社保稽核申请书/公积金投诉书/证据清单/费用台账 **10 份**＋**口径卡 `standings-card-template`**／**案件办理手册 `case-handbook-template`**／**处境取用卡 `situation-card-template`**／**案情陈述 `case-statement-template` 4 份**）、`checklists/`（采集清单、委托合同清单、递件当天检查表）、`lawyer/`（律师包四件：一页纸/委托须知/交付保密/问题清单），生成文书时按需读取
 
