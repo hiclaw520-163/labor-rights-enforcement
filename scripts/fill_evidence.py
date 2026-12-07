@@ -131,12 +131,15 @@ def render_checklist(dispute: str, label: str, evidence: list[dict], status: dic
         "|---|---|---|---|---|---|---|---|",
     ]
     gaps = []
+    need = []
     idx = 0
     for e in evidence:
         st = status.get(e["item"], "无")
         if st == "无":
             gaps.append(e)
             continue
+        if st == "缺，需补强":
+            need.append(e)
         idx += 1
         form = "原件" if st == "已有原件" else "复印件"
         gap = "—" if st == "已有原件" else STATUS_COLOR[st].split("（")[0].replace("🟡 ", "") + f"；建议：{e['tip']}"
@@ -149,15 +152,28 @@ def render_checklist(dispute: str, label: str, evidence: list[dict], status: dic
         "## 二、缺口分析（提交前必须处理）",
         "",
     ]
-    if not gaps:
+    if not gaps and not need:
         lines.append("无缺失证据，全部齐备。")
     else:
-        lines += [
-            "| 缺失证据 | 影响的请求项 | 补强建议 |",
-            "|---|---|---|",
-        ]
-        for e in gaps:
-            lines.append(f"| {e['item']} | {e['claim']} | {e['tip']} |")
+        if gaps:
+            lines += [
+                "**完全缺失（🔴）**——不补齐不能递：",
+                "",
+                "| 缺失证据 | 影响的请求项 | 补强建议 |",
+                "|---|---|---|",
+            ]
+            for e in gaps:
+                lines.append(f"| {e['item']} | {e['claim']} | {e['tip']} |")
+        if need:
+            lines += [
+                "",
+                "**需补强（🟡）**——已登记但状态为「缺，需补强」，递交前逐项处理：",
+                "",
+                "| 待补强证据 | 影响的请求项 | 补强建议 |",
+                "|---|---|---|",
+            ]
+            for e in need:
+                lines.append(f"| {e['item']} | {e['claim']} | {e['tip']} |")
 
     lines += [
         "",
