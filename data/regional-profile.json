@@ -1,0 +1,78 @@
+{
+  "_readme": "本文件是技能内所有地方性数据的唯一来源。切换城市/省份时，只需替换本文件的值，并同步动用 regional-profile.md 的说明与来源、核实日期。所有 references/ 与 assets/ 中的 {{字段路径}} 占位符均从此处取值。",
+  "region": {
+    "name": "深圳",
+    "province": "广东",
+    "currency": "CNY",
+    "verified_at": "2026-12",
+    "is_default": true
+  },
+  "minimum_wage": {
+    "monthly": 2700,
+    "hourly_part_time": 25.4,
+    "effective_from": "2026-09-01",
+    "source": "深圳市人力资源和社会保障局关于调整我市最低工资标准的通知"
+  },
+  "avg_monthly_wage": {
+    "on_job_2025": 16157,
+    "triple_cap": 48471,
+    "source": "深圳市统计局《2025年深圳市城镇单位就业人员年平均工资情况》(2026-07-24)"
+  },
+  "overtime": {
+    "weekday_rate": 1.5,
+    "restday_rate": 2.0,
+    "holiday_rate": 3.0,
+    "base_rule": "劳动合同约定的正常工作时间工资，不得低于当地最低工资标准",
+    "local_article": "《深圳经济特区和谐劳动关系促进条例》第二十三条",
+    "daily_wage_divisor": 21.75
+  },
+  "wage_payment_regulation": {
+    "name": "《深圳市员工工资支付条例》",
+    "amended": "2025-12-05",
+    "report_article": "第四十五条",
+    "partner_joint_liability_article": "第四十九条",
+    "old_articles_note": "原第48/52条已于2025-12修改调整"
+  },
+  "double_wage": {
+    "local_limitation": "1年，按月分段计算",
+    "statute_article": "《劳动合同法》第八十二条"
+  },
+  "lawyer_fee": {
+    "risk_fee_prohibited": true,
+    "risk_fee_article": "《深圳经济特区和谐劳动关系促进条例》第五十七条",
+    "employer_pays_on_win": true,
+    "employer_pays_cap": 5000,
+    "employer_pays_article": "《深圳经济特区和谐劳动关系促进条例》第五十八条",
+    "claim_timing": "提起仲裁或诉讼时一并提出",
+    "evidence_required": ["委托代理合同", "发票", "转账凭证"],
+    "market_2026": {
+      "simple_case": "3000–6000 元/件",
+      "normal_case": "6000–10000 元/件",
+      "complex_hourly": "600–3000 元/小时",
+      "consult_hourly": "200–500 元/小时",
+      "ratio_under_10w": "5%–10%",
+      "ratio_10w_to_100w": "3%–6%",
+      "ratio_100w_to_500w": "2%–4%",
+      "budget_ratio": "控制在索赔额 15%–25%"
+    }
+  },
+  "legal_aid": {
+    "economic_threshold_multiplier": 2,
+    "economic_threshold_rule": "前6个月月均工资低于当地最低工资标准 2 倍",
+    "union_aid_note": "进城务工人员追索劳动报酬不受标的额/工资限制",
+    "hotline_legal": "12348",
+    "hotline_hr": "12333"
+  },
+  "court_fees": {
+    "arbitration_fee": 0,
+    "arbitration_fee_note": "劳动仲裁不收费（《劳动争议调解仲裁法》第五十三条）",
+    "litigation_fee_per_case": 10,
+    "litigation_fee_note": "劳动争议案件受理费每件10元，调解/撤诉/简易程序减半",
+    "preservation_fee_cap": 5000,
+    "enforcement_fee_note": "执行申请费不预收，从执行款抵扣"
+  },
+  "social_insurance": {
+    "back_payment_in_arbitration": false,
+    "note": "社保补缴不属仲裁/法院受案范围，先确认劳动关系再找社保征收机构"
+  }
+}
