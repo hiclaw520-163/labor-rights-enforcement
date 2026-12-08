@@ -538,7 +538,7 @@ def check_single_source(case_dir, r):
         missing = [x for x in required if not os.path.exists(os.path.join(calc, x))]
         if missing:
             problems.append("03_金额计算 缺：" + "、".join(missing)
-                            + "（四层结构见 norms/calculation.md 第十节）")
+                            + "（四层结构见 norms/calculation.md 第十二节）")
         data = os.path.join(calc, "计算数据.json")
         if os.path.exists(data):
             try:

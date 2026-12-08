@@ -67,6 +67,14 @@
 | EV-045 | v1.15.1 | 增加分发构建：`dist/` 输出目录、体检放行、全仓去溯源（案卷目录名／规模指纹／本机路径示例） | 直接打包会带出 `.git` 里的 remote 与提交者、命令示例里的本机路径，以及「几百份文件的完整案卷」这类能反推出使用者经历的描述——技术内容干净，不等于分发安全 | `dist/`、`check_skill_layout.py`、`check_skill_hygiene.py`、`docs/` |
 | EV-046 | v1.15.2 | 修 `fill_evidence` 缺口统计：漏算「缺，需补强」，改为缺失/需补强两段并存 | v1.14.0 前就报告过但一直没修的缺陷：统计口径（只认「无」）窄于登记口径（还有「缺，需补强」），看板会低估缺口 | `scripts/fill_evidence.py` |
 | EV-047 | v1.16.0 | 系统留痕从「程序员四夹」改「按实际系统建夹」；新增 `draft_facts.py`（问答出事实初稿）、`recalc --write`、`make_amount_sheet --xlsx`、多地区预设 `regional-profiles.json`＋`switch_region.py` | Skill 是公开的：预设 代码托管/构建发布/数据库 四夹，等于假定使用者是程序员，八成用户对着空夹发懵；事实段整段手写、claims 手抄、换城市手抠十几个字段——门槛都卡在非技术用户身上 | `scripts/init_case.py`、`references/scenes/system-trail.md`、`scripts/draft_facts.py`、`scripts/recalc.py`、`scripts/make_amount_sheet.py`、`scripts/switch_region.py`、`data/regional-profiles.json` |
+| EV-048 | v1.17.0 | 计算规范拆出「按请求项分基数」（欠薪/年假/停工/加班/N 各用各的）＋「合同低工资条款三件套」，配一页《工资基数锁定卡》 | 真实卷里合同只写一个低工资，使用者容易一锅端：年假、经济补偿被算低；公司拿合同数字抗辩时，又只会解释「我实际拿多少」，不知道要它拿「按低基数实发＋工资表＋签名」三件 | `references/norms/calculation.md`、`assets/templates/wage-base-card-template.md` |
+| EV-049 | v1.17.0 | 新增判例卡《考勤汇总表的反噬》：三要素对照＋反打四句＋A/B 两条请求路径 | 公司自制的月度考勤表写着「应出勤 24 天」，本可证明超时工作，却也可能被公司反过来主张「24 天月薪已含周六那 1 倍」；全额 2 倍路径要先赢前置争点，输了可能归零。此前的加班卡只讲举证责任，没有这张风险卡 | `references/precedents/attendance-summary-risk.md` |
+| EV-050 | v1.17.0 | `recalc.py` 增 `fixed_check=overtime`：固定项按 params 复算，不一致 `--check` 失败、`--write` 拒绝写入 | 改了 `overtime_days` 但忘改 `fixed_amount`，`--check` 仍会通过——因为它两边都读 `fixed_amount`，参数变化被静默吞掉；这种错误到庭上才会爆 | `scripts/recalc.py`、`references/norms/calculation.md` |
+| EV-051 | v1.17.0 | 新增 `list_blank_fields.py` 生成《手填一页纸》，递件清单第 7 项改为先跑脚本 | `check_case` 只报「某文书几处空白」，到窗口才发现漏签、身份证号抄错、地址四份不一致；散在多份文书里的手填项需要一次收齐 | `scripts/list_blank_fields.py`、`assets/checklists/submission-day-checklist.md` |
+| EV-052 | v1.17.0 | 新增《被申请人抗辩剧本》模板：五层出手、逐项三句、硬度与让步顺序、调解桌三条 | 开庭准备常变成背法条；真正要准备的是公司按什么顺序出招（拖—拆—打—反）、每项它能拿什么证据、我方哪一环最软、能让到哪 | `assets/templates/defense-script-template.md` |
+| EV-053 | v1.17.0 | 新增《新会话启动卡》模板：一页装案情/进度/钱/日历/导航/待拍板/硬规矩，放 `06_行动时间线/` | 跨会话接手只有三步文字，每次新会话仍要复述案情；根目录又有白名单，启动卡不能放根目录。做成模板放 06，新会话第一句读它 | `assets/templates/session-start-card-template.md`、`references/norms/case-file-standard.md` |
+| EV-054 | v1.17.0 | 新增《对外分享前检查表》：方法可共享、证据不共享；四查＋只发单文件 | 给同事、群里发方法材料时，容易顺手把姓名、单位、金额、流程编号甚至证据截图带出去；此前的脱敏规范只管案卷外发，没有「分享方法」这一场景 | `assets/checklists/share-before-sending-checklist.md`、`references/norms/desensitization.md` |
+| EV-055 | v1.17.0 | 新增《资产摸底》程序卡：六个官方入口、逐项读法、记录表、三条红线 | 请律师付全款前不知道公司是否已被执行、终本、质押、破产，赢了也可能拿不到钱；公开查询入口散落各处，且容易把第三方平台当权威 | `references/process/asset-discovery.md`、`references/process/enforcement.md` |
 
 ## 二、按主题看演进逻辑
 

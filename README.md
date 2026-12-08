@@ -8,7 +8,7 @@
 |---|---|
 | Skill ID | `labor-rights-enforcement` |
 | 中文名 | 劳动维权与执行全链路 |
-| 版本 | v1.16.1（当前）。**本文件只写现在怎么用**；每一版做了什么见 `docs/changelog.md`；每条机制「为什么存在、当初出的什么问题」见 `docs/evolution.md` |
+| 版本 | v1.17.0（当前）。**本文件只写现在怎么用**；每一版做了什么见 `docs/changelog.md`；每条机制「为什么存在、当初出的什么问题」见 `docs/evolution.md` |
 | 许可证 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | 适用地区 | **广东深圳**（默认）；其他地区只需替换 `data/regional-profile.json` 即可切换 |
 | 法律口径核实截止 | 2026-12 |
@@ -163,20 +163,20 @@ case.json           # 案件档案（AI 每次读它恢复上下文）
 labor-rights-enforcement/
 ├── SKILL.md                              # 主入口：阶段判断 + 角色守则 + 请律师流程
 ├── README.md                             # 本使用指南
-├── references/                           # 34 张知识卡，分五组（claims 案型 / process 程序 / norms 规范 / scenes 现场 / precedents 判例）
+├── references/                           # 36 张知识卡，分五组（claims 案型 / process 程序 / norms 规范 / scenes 现场 / precedents 判例）
 │   ├── claims/                           # 案型卡：欠薪、全流程、二倍工资、违法解除、加班年假、停工停产（6）
-│   ├── process/                          # 程序卡：监察、仲裁、诉讼、执行、刑事、请律师、律师包（7）
+│   ├── process/                          # 程序卡：监察、仲裁、诉讼、执行、资产摸底、刑事、请律师、律师包（8）
 │   ├── norms/                            # 规范卡：定性、举证、计算、文件规范、脱敏、采集、地方口径、边界（8）
 │   ├── scenes/                           # 现场卡：谈工资/被解除/拒签/门禁/递监察/开庭/社保公积金/律师费/系统留痕（9）
-│   └── precedents/                       # 判例卡：加班举证/年假记录/裁判指引/引用纪律（4）
+│   └── precedents/                       # 判例卡：加班举证/年假记录/考勤表风险/裁判指引/引用纪律（5）
 ├── data/                                 # 地方口径数据源（唯一来源）
 │   ├── regional-profile.json             # 机器可读：最低工资/社平/律师费上限等
 │   └── regional-profile.md               # 说明卡：字段清单 + 来源 + 替换指南
-├── assets/                               # 21 件，分三组
-│   ├── templates/                        # 模板 14：文书 10 ＋ 口径卡/办理手册/处境取用卡/案情陈述
-│   ├── checklists/                       # 清单 3：采集清单、委托合同清单、递件当天检查表
+├── assets/                               # 25 件，分三组
+│   ├── templates/                        # 模板 17：文书 10 ＋ 口径卡/办理手册/处境取用卡/案情陈述/工资基数卡/抗辩剧本/启动卡
+│   ├── checklists/                       # 清单 4：采集清单、委托合同清单、递件当天检查表、对外分享前检查表
 │   └── lawyer/                           # 律师包四件：一页纸/委托须知/交付保密/问题清单
-├── scripts/                              # 19 个可运行脚本
+├── scripts/                              # 20 个可运行脚本
 │   ├── init_case.py                      # 一键建卷：--flat 单案 / 多案；--lawyer-pack 生成律师包
 │   ├── fill_evidence.py                  # 证据清单自动填充（含缺口分析）
 │   ├── calculate_compensation.py         # 算 N / N+1 / 2N / 二倍工资
@@ -193,6 +193,7 @@ labor-rights-enforcement/
 │   ├── check_lawyer_pack.py              # 律师包内容体检（已并入 check_case 第 9 项）
 │   ├── md_to_pdf.py                      # Markdown → A4 可打印 PDF（自动找 Chrome/Edge）
 │   ├── make_amount_sheet.py              # 出《请求金额与计算说明》打印件（--pdf 直接出 A4）
+│   ├── list_blank_fields.py              # 扫 04 文书草稿，生成《手填一页纸》（只列字段，不输出数值）
 │   ├── sync_nav.py                       # 导航件同步：仪表盘/律师包首页随 case.json 刷新
 │   ├── draft_facts.py                    # 问答式采集事实与理由初稿（--answers 非交互）
 │   └── switch_region.py                  # 切地区：--city 北京/上海/广州（法规字段置占位待核实）
@@ -304,6 +305,8 @@ python3 scripts/calculate_compensation.py \
 
 会输出经济补偿 N、违法解除赔偿 2N、合法解除 N+1、二倍工资差额等金额（**估算值**）。
 
+算之前先锁基数：每个请求用哪个基数不一样（欠薪按当月应发、年假按前 12 个月平均、加班按正常工作时间工资、经济补偿按 12 个月应得平均）。用 `assets/templates/wage-base-card-template.md` 填一页，别拿合同里的低工资一锅端。
+
 生成文书草稿：
 
 ```bash
@@ -315,10 +318,16 @@ python3 scripts/generate_docs.py --input 你的案件.json --out-dir ./out
 ```bash
 # 1) 金额重算并与 case.json 对账：不一致退出码 1，先改数据再改文书
 python3 scripts/recalc.py --case-dir . --check
+#    固定项声明 fixed_check=overtime 时，还会按加班参数复算；
+#    改了天数忘改 fixed_amount，会在这里被拦住
 
 # 2) 递件当天按业务线现取件到 05_递交材料/99_打印包/（自动报缺件与过期件）
 python3 scripts/build_submission_pack.py --case-dir . --scenario A --check-only
 python3 scripts/build_submission_pack.py --case-dir . --scenario A
+
+# 3) 递件前把散在各份文书里的手填项收成一页（只列字段，不输出数值）
+python3 scripts/list_blank_fields.py --case-dir . \
+  --out 07_过程与策略/01_方案与清单/05-底稿与打印/手填一页纸.md
 ```
 
 ---
@@ -326,6 +335,10 @@ python3 scripts/build_submission_pack.py --case-dir . --scenario A
 ## 七、文书模板怎么用
 
 打开 `assets/templates/` 下对应模板，把里面的 `XXX` 占位符替换成你的真实信息即可。模板里已经列好了要填哪些字段、附了请求清单表和证据三色标（🔴 临近时效 / 🟡 需补强 / 🟢 齐备）。
+
+开庭前另开一页《被申请人抗辩剧本》：用 `assets/templates/defense-script-template.md`，按请求逐项写「对方最可能三句／它要拿的证据／我方失分点／可让到哪」，不要只背法条。
+
+给同事或群里发方法材料前，先过 `assets/checklists/share-before-sending-checklist.md`：**方法可以共享，证据不能共享**；只发单个 md，不打包案卷文件夹。
 
 ---
 

@@ -4,13 +4,15 @@
 
 用法：
   python3 scripts/recalc.py --case-dir .            # 打印逐项推导与合计
-  python3 scripts/recalc.py --case-dir . --check     # 额外与 case.json 的 claims 对账
+  python3 scripts/recalc.py --case-dir . --check     # 额外与 case.json 的 claims 对账；固定项还会与 params 复算比对
   python3 scripts/recalc.py --case-dir . --json      # 只输出机器可读结果
 
 约定：案卷里必须有 03_金额计算/计算数据.json（结构见 references/norms/calculation.md 末节）。
+固定项可在 claim_definitions 里写 "fixed_check": "overtime"：脚本按 params 的加班参数复算，
+与 fixed_amount 不一致时 --check 失败、--write 拒绝写入。
 
 纪律：
-  1. 本脚本不写任何文件，只算与比对；
+  1. 除 --write 外不写任何文件，只算与比对；
   2. 数字一律来自 03_金额计算/计算数据.json，脚本里不写死任何案件金额；
   3. 改完数据必须跑 --check，通过后再改 case.json 或文书。
 """
@@ -113,6 +115,12 @@ def compute(data):
                        + "（各年＝前后月到账均值 − 该年春节实收）",
         })
 
+    # ---- 加班参数先算出来：固定项若声明 fixed_check=overtime，要用它复算 ----
+    ot_days = Decimal(str(p.get("overtime_days", 0)))
+    ot_base = Decimal(str(p.get("overtime_monthly_base", al.get("daily_wage_base", 0)) or 0))
+    ot_rate = Decimal(str(p.get("overtime_rate", 2.0)))
+    ot_per_day = ot_base / days * ot_rate
+
     # ---- 固定金额项（如律师费法定上限）：不套公式，按上限列示 ----
     fixed_total = Decimal("0")
     fixed_defs = []
@@ -123,23 +131,38 @@ def compute(data):
     for no, dfn in sorted(fixed_defs):
         amt = q(dfn["fixed_amount"])
         fixed_total += amt
-        out["items"].append({
+        check = dfn.get("fixed_check")
+        if check:
+            default_formula = f"固定金额 {amt:,.2f}（按 {check} 参数校验）"
+        else:
+            default_formula = f"固定金额 {amt:,.2f}（法定上限，不计算）"
+        item = {
             "no": no,
             "item": dfn["item"],
             "amount": str(amt),
-            "formula": dfn.get("formula", f"固定金额 {amt:,.2f}（法定上限，不计算）"),
+            "formula": dfn.get("formula", default_formula),
             "fixed": True,
-        })
+        }
+        if check:
+            if check == "overtime":
+                expected = q(ot_per_day * ot_days)
+                item["fixed_check"] = {
+                    "kind": check,
+                    "expected": str(expected),
+                    "actual": str(amt),
+                    "ok": expected == amt,
+                }
+            else:
+                item["fixed_check"] = {
+                    "kind": check,
+                    "error": f"未知 fixed_check：{check}（目前只支持 overtime）",
+                }
+        out["items"].append(item)
 
     total = q(claim1 + claim2 + claim3 + fixed_total)
     out["total"] = str(total)
 
-    # ---- 可选：加班 ----
-    # 加班与年假可以是不同基数：加班主位按实际月工资，年假按 12 个月平均
-    ot_days = Decimal(str(p["overtime_days"]))
-    ot_base = Decimal(str(p.get("overtime_monthly_base", al["daily_wage_base"])))
-    ot_rate = Decimal(str(p.get("overtime_rate", 2.0)))
-    ot_per_day = ot_base / days * ot_rate
+    # ---- 可选：加班（参数已在固定项之前算好）----
     out["optional"] = {
         "overtime_days": int(ot_days),
         "overtime_amount": str(q(ot_per_day * ot_days)),
@@ -199,6 +222,13 @@ def main():
         print(f'\n[{it["no"]}] {it["item"]}')
         print(f'    公式：{it["formula"]}')
         print(f'    金额：{it["amount"]} 元')
+        chk = it.get("fixed_check")
+        if chk:
+            if chk.get("error"):
+                print(f'    固定项校验：配置错误——{chk["error"]}')
+            else:
+                mark = "✓" if chk["ok"] else "✗"
+                print(f'    固定项校验（{chk["kind"]}）：公式 {chk["expected"]} {mark} fixed_amount {chk["actual"]}')
         if it.get("years"):
             for y in it["years"]:
                 print(f'      {y["year"]}：均值 {y["mean"]} × {y["months"]} 月 = {y["expected"]} − 实收 {y["actual"]} = {y["diff"]}')
@@ -209,6 +239,14 @@ def main():
         print(f'  {k}：请求 1 改 {v["claim_1"]}，合计 {v["total"]}')
 
     if a.write:
+        bad_fixed = [it for it in r["items"]
+                     if it.get("fixed_check") and not it["fixed_check"].get("ok")]
+        if bad_fixed:
+            print("\n--write 中止：以下固定项与参数不一致，先改 fixed_amount 或参数：")
+            for it in bad_fixed:
+                chk = it["fixed_check"]
+                print(f'  请求 {it["no"]}：公式 {chk.get("expected", "—")} ≠ fixed_amount {chk.get("actual", "—")}')
+            sys.exit(1)
         if not os.path.exists(CASE):
             print(f"\n--write：找不到 {CASE}，未写入")
         else:
@@ -257,6 +295,17 @@ def main():
             bad += 1
         else:
             print(f"  ✓ 请求 {n}：{got}")
+        chk = it.get("fixed_check")
+        if chk:
+            if chk.get("error"):
+                print(f"  ✗ 请求 {n} 固定项校验配置错误：{chk['error']}")
+                bad += 1
+            elif not chk["ok"]:
+                print(f"  ✗ 请求 {n} 固定项与参数不一致（{chk['kind']}）："
+                      f"公式 {chk['expected']} ≠ fixed_amount {chk['actual']}")
+                bad += 1
+            else:
+                print(f"  ✓ 固定项校验（{chk['kind']}）：{chk['expected']} = fixed_amount {chk['actual']}")
     total_json = c.get("claims_total")
     if total_json is not None and q(total_json) != Decimal(r["total"]):
         print(f"  ✗ 合计：计算 {r['total']} ≠ case.json {total_json}")

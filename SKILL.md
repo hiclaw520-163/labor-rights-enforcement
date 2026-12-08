@@ -51,20 +51,21 @@ compatibility: 需联网核验法条现行有效性
 | 「放长假」「停工停产」「待岗生活费」 | `claims/shutdown-wage.md` | norms/calculation.md、process/labor-inspection.md |
 | 「没证据」「谁举证」 | `norms/evidence-burden.md` | — |
 | 「该收集什么」「什么不能采」「采到什么程度」 | `norms/data-collection.md` | norms/evidence-burden.md、`assets/checklists/collection-checklist.md`、调查取证申请/送达地址确认书模板（assets/templates/） |
-| 「目录怎么排」「文件怎么命名」「谁在前」 | `norms/case-file-standard.md` | 第十四节：闭环导航件（README 仪表盘／任务规划／办理主线） |
-| 「哪些能给别人看」「怎么遮」 | `norms/desensitization.md` | norms/data-collection.md、`assets/checklists/collection-checklist.md` |
+| 「目录怎么排」「文件怎么命名」「谁在前」 | `norms/case-file-standard.md` | 第十四节：闭环导航件（README 仪表盘／任务规划／办理主线／可选的新会话启动卡） |
+| 「哪些能给别人看」「怎么遮」「给同事发什么」 | `norms/desensitization.md` | norms/data-collection.md、`assets/checklists/collection-checklist.md`、`assets/checklists/share-before-sending-checklist.md` |
 | 「投诉」「劳动局」 | `process/labor-inspection.md` | — |
 | 「仲裁时效」「一裁终局」 | `process/arbitration-process.md` | — |
 | 「不服仲裁」「起诉」「上诉」 | `process/litigation.md` | — |
-| 「胜诉不给钱」「申请执行」 | `process/enforcement.md` | process/criminal-route.md |
+| 「胜诉不给钱」「申请执行」「判前先看公司有没有钱」 | `process/enforcement.md` | `process/asset-discovery.md`、process/criminal-route.md |
 | 「老板跑路」「拒不支付罪」 | `process/criminal-route.md` | process/labor-inspection.md |
 | 「请律师」「律师费」「法援」「怎么给律师交接」 | `process/legal-representation-and-fees.md` | **`process/lawyer-pack.md`**（四件套规范）、assets/lawyer 包四件、assets/checklists/engagement-letter-checklist、assets/templates/fee-ledger-template |
-| 「能拿多少」「怎么算」 | `norms/calculation.md` | scripts/calculate_compensation.py |
+| 「能拿多少」「怎么算」「合同写了低工资怎么办」 | `norms/calculation.md` | scripts/calculate_compensation.py、`assets/templates/wage-base-card-template.md` |
 | 地方标准/数字 | `norms/regional-rules.md` | data/regional-profile.json；条号速查见该卡六之二 |
 | 「现在就在现场」「他让我签个字」「门禁刷不开」「明天去监察」「下周开庭」「社保公积金窗口」「律师费怎么谈」「他说我旷工」 | `scenes/` 九张现场卡（见下表） | norms/desensitization.md |
-| 「有判例吗」「这个判例能不能用」「裁判指引怎么说」「引哪个案号」 | `precedents/` 四张卡 | norms/evidence-burden.md |
+| 「有判例吗」「这个判例能不能用」「裁判指引怎么说」「引哪个案号」 | `precedents/` 五张卡 | norms/evidence-burden.md |
+| 「开庭怎么打」「公司会怎么抗辩」 | `scenes/hearing-cross-exam.md` | `assets/templates/defense-script-template.md` |
 
-所有卡片均位于 `references/` 的五个分组下：`claims/`（案型：欠薪/二倍工资/解除/加班年假/全流程）、`process/`（程序：监察/仲裁/诉讼/执行/刑事/律师）、`norms/`（规范：定性/举证/计算/文件/脱敏/采集/地方口径/边界）、`scenes/`（现场：谈话/解除/签字/门禁/递监察/开庭/社保公积金/律师费/系统留痕）、`precedents/`（判例：加班举证/年假记录/裁判指引/引用纪律）。
+所有卡片均位于 `references/` 的五个分组下：`claims/`（案型：欠薪/二倍工资/解除/加班年假/全流程）、`process/`（程序：监察/仲裁/诉讼/执行/资产摸底/刑事/律师）、`norms/`（规范：定性/举证/计算/文件/脱敏/采集/地方口径/边界）、`scenes/`（现场：谈话/解除/签字/门禁/递监察/开庭/社保公积金/律师费/系统留痕）、`precedents/`（判例：加班举证/年假记录/考勤表风险/裁判指引/引用纪律）。
 
 **`scenes/` 九张卡的分工**（现场用，一张只解决一个处境）：
 
@@ -144,12 +145,13 @@ compatibility: 需联网核验法条现行有效性
 - `scripts/md_to_pdf.py` — **Markdown → A4 可打印 PDF**：自动找本机 Chrome/Edge 无头打印，中文与宽表友好；支持单文件与目录批量。递件要打印时用它，不要在案卷里另写一份
 - `scripts/sync_nav.py` — **导航件同步**：把 `case.json` 的最新数字刷进 `案卷说明.md` 的「本案状态」（阶段／主张金额／递件窗口／文书状态）与 `律师交接包/00-先读这一页.md` 的「五个数字」；只改锚点、幂等，金额或期限一变就跑一次
 - `scripts/make_amount_sheet.py` — **生成《请求金额与计算说明》打印件**：从 `计算数据.json` 经 `recalc` 出逐项公式表，`--pdf` 直接出 A4、`--xlsx` 出 Excel 台账（两表：请求金额台账＋逐项拆解，给律师勾稽用）；产物落在 `05_递交材料/99_打印包/00-说明件/`（生成物，可删可重建）
-- `scripts/recalc.py` — **金额重算与对账**：读 `03_金额计算/计算数据.json`，按公式重算三项请求并与 `case.json.claims` 比对，不一致退出码 1。`--check` 不过就不许改文书、不许递件（用例见 `norms/calculation.md` 第十节）；**`--write` 把重算结果直接写回 `case.json`**（claims/claims_total），写完跑 `sync_nav.py` 刷新导航件
+- `scripts/recalc.py` — **金额重算与对账**：读 `03_金额计算/计算数据.json`，按公式重算各请求（含固定金额项）并与 `case.json.claims` 比对，不一致退出码 1。固定项可声明 `"fixed_check": "overtime"`，脚本按 `params` 复算，与 `fixed_amount` 不一致时 `--check` 失败、`--write` 拒绝写入。`--check` 不过就不许改文书、不许递件（用例见 `norms/calculation.md` 第十二节）；**`--write` 把重算结果直接写回 `case.json`**（claims/claims_total），写完跑 `sync_nav.py` 刷新导航件
+- `scripts/list_blank_fields.py` — **生成《手填一页纸》**：扫 `04_文书草稿/` 里的 `（提交版手填）`／`XXX`／空线下划线／`（待填）`，按文书、行号、字段名列出，附“写什么”与一致性规矩；只输出字段不输出案件数值。`--out` 落 `07_过程与策略/01_方案与清单/05-底稿与打印/手填一页纸.md`，`--strict` 有空即退出码 1
 - `scripts/build_submission_pack.py` — **按业务线生成打印包**：解析 `05_递交材料/00-清单.md`（编号→权威源）与 `01-按业务取件索引.md`（A/B/C/D 各要几号），每次现取最新文件到 `99_打印包/`，自动报缺件与过期件；`--check-only` 只体检
 - `scripts/draft_facts.py` — **问答式采集「事实与理由」**：15 个问题（入职/合同/岗位/工资/考勤/欠薪经过/催讨/离职/社保/加班/年假/书面材料…），拼成六段式初稿落在 `04_文书草稿/02_劳动仲裁/事实与理由-初稿.md`；支持 `--answers JSON` 非交互、`--demo` 演示；初稿**不写死金额**，只引「见请求 N」
 - `scripts/switch_region.py` — **切换地区口径**：`--list` 看预设（深圳/北京/上海/广州/空模板），`--city 北京` 把 `data/regional-profiles.json` 的预设写进 `regional-profile.json`；数据字段（最低工资/社平/封顶）带来源切换，**地方性法规字段一律置占位「须按本地规定核实」**，切完必须人工核实；`--case-dir` 可同步改案卷 region
 - `scripts/check_lawyer_pack.py` — 律师包内容体检：四件章节、版本头、金额/期限与 case.json 同步（已并入 `check_case.py` 第 9 项）
-- `assets/` — 21 件，分三组：`templates/`（投诉书/仲裁申请书/起诉状/执行申请书/调查取证申请书/送达地址确认书/社保稽核申请书/公积金投诉书/证据清单/费用台账 **10 份**＋**口径卡 `standings-card-template`**／**案件办理手册 `case-handbook-template`**／**处境取用卡 `situation-card-template`**／**案情陈述 `case-statement-template` 4 份**）、`checklists/`（采集清单、委托合同清单、递件当天检查表）、`lawyer/`（律师包四件：一页纸/委托须知/交付保密/问题清单），生成文书时按需读取
+- `assets/` — 25 件，分三组：`templates/`（投诉书/仲裁申请书/起诉状/执行申请书/调查取证申请书/送达地址确认书/社保稽核申请书/公积金投诉书/证据清单/费用台账 **10 份**＋**口径卡 `standings-card-template`**／**案件办理手册 `case-handbook-template`**／**处境取用卡 `situation-card-template`**／**案情陈述 `case-statement-template`**／**工资基数锁定卡 `wage-base-card-template`**／**抗辩剧本 `defense-script-template`**／**新会话启动卡 `session-start-card-template`** **7 份**，共 17 份）、`checklists/`（采集清单、委托合同清单、递件当天检查表、**对外分享前检查表** 4 份）、`lawyer/`（律师包四件：一页纸/委托须知/交付保密/问题清单），生成文书时按需读取
 
 ## 六、数据采集边界（开箱即用）
 

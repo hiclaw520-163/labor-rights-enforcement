@@ -16,6 +16,7 @@
 
 - 一般以劳动者正常工作时间的工资为基数，不含加班费本身。
 - 本地口径：{{overtime.base_rule}}（{{overtime.local_article}}，取自 `data/regional-profile.json`）。
+- 合同低基数怎么破、三档怎么锚定，见 `norms/calculation.md` 第九、十节；判例要点见 `precedents/shenzhen-court-guidelines-2015.md` 第二、三节。
 
 ## 三、未休年休假折算
 
