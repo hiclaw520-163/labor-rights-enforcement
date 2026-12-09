@@ -223,7 +223,16 @@ def check_placeholders(case_dir, r):
             if f.lower() == "readme.md":
                 continue  # 目录说明里的示例占位不算待填
             txt = open(os.path.join(base, f), encoding="utf-8").read()
-            n = txt.count("（提交版手填）") + txt.count("XXX") + txt.count("＿＿＿＿")
+            n = 0
+            for line in txt.splitlines():
+                marks = line.count("（提交版手填）") + line.count("XXX") + line.count("＿＿＿＿")
+                if not marks:
+                    continue
+                # 身份证号／电话／签名／日期／地址／工号 后面的空位是递交时手写的，
+                # 电子件按脱敏要求留空，不算「忘填」
+                if re.search(r"(身份证号|联系电话|电话|签名|日期|地址|号码|工号)", line):
+                    continue
+                n += marks
             if n:
                 hits.append(f"{f}：{n} 处")
     if hits:
@@ -255,6 +264,8 @@ def check_links(case_dir, r):
         if not os.path.exists(p):
             continue
         txt = open(p, encoding="utf-8").read()
+        # 代码块里是格式示例，不是真引用；不剥掉会把模板示例当成断链
+        txt = re.sub(r"```[\s\S]*?```", "", txt)
         for m in pat.finditer(txt):
             ref = (m.group(1) or m.group(2) or "").strip()
             if ref.startswith(("http", "#", "mailto")):
@@ -282,7 +293,8 @@ def check_naming(case_dir, r):
     before = len(r.rows)
     root_dirs = {"00_待归类", "01_当事人信息", "02_证据材料", "03_金额计算", "04_文书草稿",
                  "05_费用台账", "06_行动时间线", "07_过程与策略", "律师交接包", "08_辅助工具"}
-    root_files = {"README.md", "案卷说明.md", "case.json", "任务规划.md", "迁移方案.md"}
+    root_files = {"README.md", "案卷说明.md", "case.json", "任务规划.md", "迁移方案.md",
+                  "00-新会话启动卡.md"}
 
     extra_dirs, extra_files = [], []
     for e in sorted(os.listdir(case_dir)):
@@ -324,9 +336,21 @@ def check_naming(case_dir, r):
         r.add(WARN, "缺 00_待归类/ 收件箱", "旧卷升级：新建该目录 + README.md + 00-归类台账.md（v1.4 起为骨架一部分）")
     if os.path.isdir(inbox):
         keep = {"README.md", "00-归类台账.md"}
-        pending = [x for x in sorted(os.listdir(inbox)) if not x.startswith(".") and x not in keep]
+        items = [x for x in sorted(os.listdir(inbox)) if not x.startswith(".") and x not in keep]
+        ledger = os.path.join(inbox, "00-归类台账.md")
+        ltxt = open(ledger, encoding="utf-8").read() if os.path.exists(ledger) else ""
+        def _logged(x):
+            if x in ltxt:
+                return True
+            # 台账可能记的是「企业微信截图_xxx.png（实际文件名 yyy）」，按文件名里的数字段认
+            tok = os.path.splitext(x.split("_")[-1])[0]
+            return len(tok) >= 6 and tok in ltxt
+        pending = [x for x in items if not _logged(x)]
+        logged = [x for x in items if _logged(x)]
         if pending:
             r.add(WARN, f"待归类材料（{len(pending)} 份）", "；".join(pending[:6]) + ("…" if len(pending) > 6 else ""))
+        elif logged:
+            r.add(OK, "待归类材料", f"{len(logged)} 份已在归类台账登记（含待定），不计积压")
 
     pack = os.path.join(case_dir, "律师交接包")
     if os.path.isdir(pack):
@@ -367,7 +391,7 @@ def check_placement(case_dir, r):
             for f in files:
                 if not f.lower().endswith((".md", ".txt")) or f.startswith("."):
                     continue
-                if f in std or re.match(r"^\d{2}[a-z]?-", f) or okmark.search(f):
+                if f in std or re.match(r"^(?:[A-Z]\d{2}|\d{2})[a-z]?-", f) or okmark.search(f):
                     continue
                 rel = os.path.relpath(os.path.join(root, f), case_dir)
                 if word.search(f):
