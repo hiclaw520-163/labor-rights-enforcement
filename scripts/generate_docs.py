@@ -272,7 +272,9 @@ def main() -> None:
         if not case_path.exists():
             sys.exit(f"找不到 {case_path}")
         case = load_json(case_path)
-        data_path = case_dir / "03_金额计算" / "计算数据.json"
+        data_path = Path("03_金额计算") / "计算数据.json"
+        from recalc import calc_path as _calc_path
+        data_path = Path(_calc_path(case_dir, "计算数据.json"))
         if data_path.exists():
             data = load_json(data_path)
         else:

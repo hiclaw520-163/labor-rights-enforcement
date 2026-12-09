@@ -41,7 +41,7 @@ def money(v) -> str:
 
 
 def build(case_dir: Path) -> str:
-    data = rc.load(str(case_dir / DATA_REL))
+    data = rc.load(rc.calc_path(case_dir, "计算数据.json"))
     case_path = case_dir / "case.json"
     case = rc.load(str(case_path)) if case_path.exists() else {}
     r = rc.compute(data)
@@ -126,7 +126,7 @@ def build_xlsx(case_dir: Path, out_x: Path) -> None:
     from openpyxl.styles import Alignment, Font
     from openpyxl.utils import get_column_letter
 
-    data = rc.load(str(case_dir / DATA_REL))
+    data = rc.load(rc.calc_path(case_dir, "计算数据.json"))
     case_path = case_dir / "case.json"
     case = rc.load(str(case_path)) if case_path.exists() else {}
     r = rc.compute(data)
@@ -197,8 +197,9 @@ def main() -> None:
     a = ap.parse_args()
 
     case_dir = Path(a.case_dir).resolve()
-    if not (case_dir / DATA_REL).exists():
-        sys.exit(f"找不到 {case_dir / DATA_REL}\n提示：金额的唯一源是 03_金额计算/计算数据.json")
+    data_file = rc.calc_path(case_dir, "计算数据.json")
+    if not os.path.exists(data_file):
+        sys.exit(f"找不到 {data_file}\n提示：金额的唯一源是 03_金额计算/计算数据.json")
 
     out = Path(a.out) if a.out else case_dir / DEFAULT_OUT
     out.parent.mkdir(parents=True, exist_ok=True)

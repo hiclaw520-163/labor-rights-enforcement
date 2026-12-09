@@ -537,15 +537,16 @@ def check_single_source(case_dir, r):
     calc = os.path.join(case_dir, "03_金额计算")
     required = ["计算数据.json", "计算来源与口径.md", "赔偿计算.md", "时效核查.md"]
     if os.path.isdir(calc):
-        missing = [x for x in required if not os.path.exists(os.path.join(calc, x))]
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import recalc as _rc
+        # 平铺名与 `NN-` 前缀两种命名都认（案卷把这一层按 00–05 排序命名）
+        missing = [x for x in required if not os.path.exists(_rc.calc_path(case_dir, x))]
         if missing:
             problems.append("03_金额计算 缺：" + "、".join(missing)
                             + "（四层结构见 norms/calculation.md 第十二节）")
-        data = os.path.join(calc, "计算数据.json")
+        data = _rc.calc_path(case_dir, "计算数据.json")
         if os.path.exists(data):
             try:
-                sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-                import recalc as _rc
                 from decimal import Decimal
                 r2 = _rc.compute(_rc.load(data))
                 case_json = os.path.join(case_dir, "case.json")

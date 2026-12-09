@@ -23,6 +23,25 @@ import sys
 from decimal import Decimal, ROUND_HALF_UP
 
 DATA_REL = os.path.join("03_金额计算", "计算数据.json")
+
+
+def calc_path(case_dir, name="计算数据.json"):
+    """定位 03_金额计算 下的文件：平铺名优先，其次任意两位数字前缀。
+
+    案卷把这一层按 00–05 排序命名时（`01-计算数据.json`、`02-赔偿计算.md`…），
+    平铺名找不到就退到 `NN-` 前缀版；两套命名脚本都认，文件不必改名。
+    """
+    base = os.path.join(str(case_dir), "03_金额计算")
+    p = os.path.join(base, name)
+    if os.path.exists(p):
+        return p
+    try:
+        for f in sorted(os.listdir(base)):
+            if len(f) > 3 and f[:2].isdigit() and f[2] == "-" and f[3:] == name:
+                return os.path.join(base, f)
+    except OSError:
+        pass
+    return p
 CASE_REL = "case.json"
 
 
@@ -204,7 +223,7 @@ def main():
                     help="把重算出的请求项与合计写回 case.json（claims/claims_total）")
     a = ap.parse_args()
     root = os.path.abspath(a.case_dir)
-    DATA = os.path.join(root, DATA_REL)
+    DATA = calc_path(root, "计算数据.json")
     CASE = os.path.join(root, CASE_REL)
 
     if not os.path.exists(DATA):

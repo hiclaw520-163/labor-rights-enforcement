@@ -44,7 +44,7 @@ def compute_numbers(case_dir: Path, case: dict):
     """优先用 recalc 算；算不了就退回 case.json 的 claims。"""
     try:
         import recalc as rc
-        data = load(case_dir / DATA_REL)
+        data = load(Path(rc.calc_path(case_dir, "计算数据.json")))
         r = rc.compute(data)
         items = {it["no"]: it["amount"] for it in r["items"]}
         return money(items.get(1, 0)), money(r["total"]), len(r["items"])
