@@ -8,7 +8,7 @@
 |---|---|
 | Skill ID | `labor-rights-enforcement` |
 | 中文名 | 劳动维权与执行全链路 |
-| 版本 | v1.19.1（当前）。**本文件只写现在怎么用**；每一版做了什么见 `docs/changelog.md`；每条机制「为什么存在、当初出的什么问题」见 `docs/evolution.md` |
+| 版本 | v1.20.0（当前）。**本文件只写现在怎么用**；每一版做了什么见 `docs/changelog.md`；每条机制「为什么存在、当初出的什么问题」见 `docs/evolution.md` |
 | 许可证 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | 适用地区 | **广东深圳**（默认）；其他地区只需替换 `data/regional-profile.json` 即可切换 |
 | 法律口径核实截止 | 2026-12 |
@@ -141,7 +141,7 @@ python3 scripts/init_case.py --name 你的名字 --company 公司名 --dispute w
 # 扁平：仓库根即案卷
 00_待归类/          # 收件箱：新到材料第一站（7 天内归类）
 01_当事人信息/      # 填两张表
-02_证据材料/        # 待收集清单 + 证据归档（三色标跟踪）；05_递交材料 只放取件表/索引/A–D 四份现场办理卡（`00-现场办理卡.md`，建卷即生成）
+02_证据材料/        # 待收集清单 + 证据归档（三色标跟踪）；05_递交材料 只放取件表/索引/01–04 四份现场办理卡（`00-现场办理卡.md`，建卷即生成）
 03_金额计算/        # 四件：计算数据.json（唯一数值源）/ 来源与口径 / 公式 / 时效
 04_文书草稿/        # 仲裁申请书等放这里
 05_费用台账/        # 每笔律师费/官费记账
@@ -188,7 +188,7 @@ labor-rights-enforcement/
 │   ├── check_case.py                     # 案卷体检：13 项（含文书合计核对、单一数据源与金额复算、取件表可达）
 │   ├── check_skill_hygiene.py            # 查 Skill 是否被某案污染
 │   ├── recalc.py                         # 金额重算与对账（读 03_金额计算/计算数据.json）
-│   ├── build_submission_pack.py           # 按业务线现取件生成打印包（A/B/C/D）
+│   ├── build_submission_pack.py           # 按业务线现取件生成打印包（01–04）
 │   ├── check_skill_layout.py             # 查 Skill 自身目录/命名/计数/断链
 │   ├── check_lawyer_pack.py              # 律师包内容体检（已并入 check_case 第 9 项）
 │   ├── md_to_pdf.py                      # Markdown → A4 可打印 PDF（自动找 Chrome/Edge）
@@ -322,8 +322,8 @@ python3 scripts/recalc.py --case-dir . --check
 #    改了天数忘改 fixed_amount，会在这里被拦住
 
 # 2) 递件当天按业务线现取件到 05_递交材料/99_打印包/（自动报缺件与过期件）
-python3 scripts/build_submission_pack.py --case-dir . --scenario A --check-only
-python3 scripts/build_submission_pack.py --case-dir . --scenario A
+python3 scripts/build_submission_pack.py --case-dir . --scenario 01 --check-only
+python3 scripts/build_submission_pack.py --case-dir . --scenario 01
 
 # 3) 递件前把散在各份文书里的手填项收成一页（只列字段，不输出数值）
 python3 scripts/list_blank_fields.py --case-dir . \

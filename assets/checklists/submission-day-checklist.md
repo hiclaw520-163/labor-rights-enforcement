@@ -7,7 +7,7 @@
 
 | # | 检查 | 怎么核 | ✔ |
 |---|---|---|---|
-| 1 | 取件表是最新的 | 跑 `python3 scripts/build_submission_pack.py --case-dir . --scenario A --check-only`，0 处问题 | ☐ |
+| 1 | 取件表是最新的 | 跑 `python3 scripts/build_submission_pack.py --case-dir . --scenario 01 --check-only`，0 处问题 | ☐ |
 | 2 | 有效期类证据没过期 | 企业公示报告 ≤ 1 个月；社保参保证明 ≤ 1–3 个月；流水覆盖到最近发薪日 | ☐ |
 | 3 | 金额三处一致 | `计算数据.json` = `赔偿计算.md` = 文书请求项；`recalc.py --check` 通过 | ☐ |
 | 4 | 份数够 | 被申请人 1 人＝申请书 2 份（1 交 1 自留）；证据清单同份数；多一个被申请人多一套 | ☐ |

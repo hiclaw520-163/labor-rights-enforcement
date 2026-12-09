@@ -8,8 +8,8 @@
 
 用法：
   python3 scripts/build_submission_pack.py --case-dir . --list
-  python3 scripts/build_submission_pack.py --case-dir . --scenario A
-  python3 scripts/build_submission_pack.py --case-dir . --scenario A --check-only   # 只体检不复制
+  python3 scripts/build_submission_pack.py --case-dir . --scenario 01
+  python3 scripts/build_submission_pack.py --case-dir . --scenario 01 --check-only   # 只体检不复制
   python3 scripts/build_submission_pack.py --case-dir . --ids 01,02,04 --dry-run
 
 约定：<案卷>/02_证据材料/05_递交材料/ 下必须有 00-清单.md 与 01-按业务取件索引.md。
@@ -101,7 +101,7 @@ def parse_scenarios():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) < 5:
             continue
-        m = re.match(r"\**([A-D])\s", cells[0])
+        m = re.match(r"\**\s*(\d{2})\s", cells[0])
         if not m:
             continue
         key = m.group(1)
@@ -124,7 +124,7 @@ def parse_scenarios():
                 if tok in ids:
                     ids.remove(tok)
         nm = re.sub(r"\*\*", "", cells[0]).strip()
-        nm = re.sub(r"^[A-D]\s*", "", nm).strip()   # 去掉行首代号，避免打印成 "A  A 劳动监察"
+        nm = re.sub(r"^\d{2}\s*", "", nm).strip()   # 去掉行首代号，避免打印成 "A  A 劳动监察"
         out[key] = {"name": nm, "ids": ids}
     return out
 
@@ -197,7 +197,7 @@ def check_expiry(no, files, expiry):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--case-dir", default=".")
-    ap.add_argument("--scenario", choices=list("ABCD"))
+    ap.add_argument("--scenario", choices=["01", "02", "03", "04"])
     ap.add_argument("--ids")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
@@ -224,14 +224,14 @@ def main():
             print(f'  {k}  {v["name"]}：{"、".join(v["ids"])}')
         print(f'\n取件表共 {len(man)} 个编号：{"、".join(man)}')
         if not (a.scenario or a.ids):
-            print("\n用 --scenario A|B|C|D 或 --ids 01,02 生成打印包")
+            print("\n用 --scenario 01|02|03|04 或 --ids 01,02 生成打印包")
         return
 
     if a.scenario:
         if a.scenario not in scen:
             sys.exit(f"索引里找不到业务线 {a.scenario}")
         ids = scen[a.scenario]["ids"]
-        nm = re.sub(r"^\**\s*[A-D]\s*", "", scen[a.scenario]["name"]).strip()
+        nm = re.sub(r"^\**\s*\d{2}\s*", "", scen[a.scenario]["name"]).strip()
         label = f"{a.scenario}-{nm}"
         if not ids:
             sys.exit(f"业务线 {a.scenario} 还没填编号：先在 01-按业务取件索引.md 的「要哪几号」列写入编号")
