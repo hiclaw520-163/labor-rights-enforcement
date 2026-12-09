@@ -364,6 +364,17 @@ def write_pack(label, lines, man, extras=()):
     print(f"已生成：{os.path.relpath(outdir, ROOT)}/（{len(lines)} 个文件 + 封面清单）")
 
 
+def scen_dir(no):
+    """业务线夹的真实名字（如 01_劳动监察）；只有代号时退回占位。"""
+    try:
+        for n in sorted(os.listdir(SUB)):
+            if n.startswith(no + "_") and os.path.isdir(os.path.join(SUB, n)):
+                return n
+    except OSError:
+        pass
+    return no + "_<业务线>"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--case-dir", default=".")
@@ -403,14 +414,14 @@ def main():
     spare_ids, extras = [], []
     if a.scenario:
         if a.scenario not in scen:
-            sys.exit(f"找不到业务线 {a.scenario} 的现场办理卡：{SUB_REL}/{a.scenario}_*/{CARD}")
+            sys.exit(f"找不到业务线 {a.scenario} 的现场办理卡：{SUB_REL}/{scen_dir(a.scenario)}/{CARD}（用 --list 看现有业务线）")
         ids = scen[a.scenario]["ids"]
         spare_ids = scen[a.scenario]["spare"]
         extras = scen[a.scenario]["extras"]
         nm = scen[a.scenario]["name"]
         label = f"{a.scenario}-{nm}"
         if not ids and not spare_ids:
-            sys.exit(f"业务线 {a.scenario} 还没写编号：在 {SUB_REL}/{a.scenario}_*/{CARD} 的编号表里填「编号」和「交/备」")
+            sys.exit(f"业务线 {a.scenario} 还没写编号：在 {SUB_REL}/{scen_dir(a.scenario)}/{CARD} 的编号表里填「编号」和「交/备」")
         if not ids:
             sys.exit(f"业务线 {a.scenario} 只有「备」没有「交」：这份不该单独出打印包，或把要交的改成「交」")
     else:
