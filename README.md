@@ -8,7 +8,7 @@
 |---|---|
 | Skill ID | `labor-rights-enforcement` |
 | 中文名 | 劳动维权与执行全链路 |
-| 版本 | v1.18.0（当前）。**本文件只写现在怎么用**；每一版做了什么见 `docs/changelog.md`；每条机制「为什么存在、当初出的什么问题」见 `docs/evolution.md` |
+| 版本 | v1.19.0（当前）。**本文件只写现在怎么用**；每一版做了什么见 `docs/changelog.md`；每条机制「为什么存在、当初出的什么问题」见 `docs/evolution.md` |
 | 许可证 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | 适用地区 | **广东深圳**（默认）；其他地区只需替换 `data/regional-profile.json` 即可切换 |
 | 法律口径核实截止 | 2026-12 |
@@ -178,7 +178,7 @@ labor-rights-enforcement/
 │   └── lawyer/                           # 律师包四件：一页纸/委托须知/交付保密/问题清单
 ├── scripts/                              # 20 个可运行脚本
 │   ├── init_case.py                      # 一键建卷：--flat 单案 / 多案；--lawyer-pack 生成律师包
-│   ├── fill_evidence.py                  # 证据清单自动填充（含缺口分析）
+│   ├── fill_evidence.py                  # 证据清单自动填充（递交十列 + 内部缺口表两份）
 │   ├── calculate_compensation.py         # 算 N / N+1 / 2N / 二倍工资
 │   ├── generate_docs.py                  # 案件信息 → 仲裁申请书 + 证据清单
 │   ├── import_legacy.py                  # 旧库 → 标准案卷（映射草稿/复制/路径重写）

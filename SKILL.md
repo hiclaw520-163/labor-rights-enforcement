@@ -88,7 +88,7 @@ compatibility: 需联网核验法条现行有效性
 |---|---|---|---|
 | ① 信息收集 | 建卷 + 追问关键事实 | `scripts/init_case.py`；按决策树选卡 | `case.json` 回填 + `01_当事人信息/`；建卷已生成 任务规划.md／办理主线.md 骨架 |
 | ② 资料研判 | 定性 + 时效关键日期链 | 本案主卡 + `process/arbitration-process.md` + `norms/evidence-burden.md` | `case.json.status`；`03_金额计算/时效核查.md`；任务规划「状态」列同步 |
-| ③ 资料整理 | 逐项计算 + 证据缺口匹配 + 登记取件表 | `norms/calculation.md` + calculate_compensation.py | `03_金额计算/赔偿计算.md`；证据清单补缺口列；`05_递交材料/00-清单.md` 逐号登记权威源、`01-按业务取件索引.md` 填 A/B/C/D |
+| ③ 资料整理 | 逐项计算 + 证据缺口匹配 + 登记取件表 | `norms/calculation.md` + calculate_compensation.py | `03_金额计算/赔偿计算.md`；证据清单按法定十列填（页数/形式/权威源），缺口进 `待收集材料清单.md`；`05_递交材料/00-清单.md` 逐号登记权威源、`01-按业务取件索引.md` 填 A/B/C/D |
 | ④ 生成文档（出完跑 `sync_nav.py` 刷导航件） | 文书草稿 | 对应 `assets/templates/` 模板 | `04_文书草稿/`；同步 `case.json.claims`；主线总表加行 |
 | ⑤ 提交指引 | 去哪交、费用、后续期限 | 按阶段选仲裁/诉讼/执行/监察卡 | `06_行动时间线/行动时间线.md` + 下一步截止日 |
 
@@ -133,7 +133,7 @@ compatibility: 需联网核验法条现行有效性
 ## 五、脚本速查
 
 - `scripts/init_case.py` — 建卷（见上）；`--lawyer-pack` 同时生成律师交接包四件；建卷即写 `06_行动时间线/00-指挥台.md`（五步指挥线）与 `06_行动时间线/案件办理手册.md`（九节整本）
-- `scripts/fill_evidence.py` — 证据清单自动填充：按争议类型映射「请求项→法律依据→所需证据」，登记已有/缺失后生成提交用清单 + 缺口分析，回写 case.json
+- `scripts/fill_evidence.py` — 证据清单自动填充：按争议类型映射「请求项→法律依据→所需证据」，登记已有/缺失后生成**两份**产物——`02_证据材料/证据清单.md`（递交用法定十列：组/编号/名称/证据种类/证据来源/证明目的/项/页数/形式/权威源）与 `02_证据材料/待收集材料清单.md`（内部匹配与缺口，含法律依据、补强建议，不递交），并回写 case.json
 - `scripts/calculate_compensation.py` — N/2N/N+1/二倍工资计算（读 regional-profile.json，`--profile` 可换地区）
 - `scripts/generate_docs.py` — 案卷 → 仲裁申请书 + 证据清单：`--case-dir .` 直接读 `case.json` 与 `03_金额计算/计算数据.json`，金额自动格式化、公式与法律依据自动带入，事实段只出结构不编事实（旧用法 `--input/--out-dir` 保留）
 - `scripts/check_profile.py` — 数据源一致性校验（改 JSON 或切地区后必须运行）
