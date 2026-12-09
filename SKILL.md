@@ -52,6 +52,7 @@ compatibility: 需联网核验法条现行有效性
 | 「没证据」「谁举证」 | `norms/evidence-burden.md` | — |
 | 「该收集什么」「什么不能采」「采到什么程度」 | `norms/data-collection.md` | norms/evidence-burden.md、`assets/checklists/collection-checklist.md`、调查取证申请/送达地址确认书模板（assets/templates/） |
 | 「目录怎么排」「文件怎么命名」「谁在前」 | `norms/case-file-standard.md` | 第十四节：闭环导航件（README 仪表盘／任务规划／办理主线／可选的新会话启动卡） |
+| 「怎么装订」「页码怎么标」「交几套」「附页算不算页」 | `norms/evidence-binding.md` | norms/case-file-standard.md 第六节（编号＝装订序） |
 | 「哪些能给别人看」「怎么遮」「给同事发什么」 | `norms/desensitization.md` | norms/data-collection.md、`assets/checklists/collection-checklist.md`、`assets/checklists/share-before-sending-checklist.md` |
 | 「投诉」「劳动局」 | `process/labor-inspection.md` | — |
 | 「仲裁时效」「一裁终局」 | `process/arbitration-process.md` | — |

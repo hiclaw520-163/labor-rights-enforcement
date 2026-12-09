@@ -8,7 +8,7 @@
 |---|---|
 | Skill ID | `labor-rights-enforcement` |
 | 中文名 | 劳动维权与执行全链路 |
-| 版本 | v1.17.0（当前）。**本文件只写现在怎么用**；每一版做了什么见 `docs/changelog.md`；每条机制「为什么存在、当初出的什么问题」见 `docs/evolution.md` |
+| 版本 | v1.18.0（当前）。**本文件只写现在怎么用**；每一版做了什么见 `docs/changelog.md`；每条机制「为什么存在、当初出的什么问题」见 `docs/evolution.md` |
 | 许可证 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | 适用地区 | **广东深圳**（默认）；其他地区只需替换 `data/regional-profile.json` 即可切换 |
 | 法律口径核实截止 | 2026-12 |
@@ -163,10 +163,10 @@ case.json           # 案件档案（AI 每次读它恢复上下文）
 labor-rights-enforcement/
 ├── SKILL.md                              # 主入口：阶段判断 + 角色守则 + 请律师流程
 ├── README.md                             # 本使用指南
-├── references/                           # 36 张知识卡，分五组（claims 案型 / process 程序 / norms 规范 / scenes 现场 / precedents 判例）
+├── references/                           # 37 张知识卡，分五组（claims 案型 / process 程序 / norms 规范 / scenes 现场 / precedents 判例）
 │   ├── claims/                           # 案型卡：欠薪、全流程、二倍工资、违法解除、加班年假、停工停产（6）
 │   ├── process/                          # 程序卡：监察、仲裁、诉讼、执行、资产摸底、刑事、请律师、律师包（8）
-│   ├── norms/                            # 规范卡：定性、举证、计算、文件规范、脱敏、采集、地方口径、边界（8）
+│   ├── norms/                            # 规范卡：定性、举证、计算、文件规范、装订页码、脱敏、采集、地方口径、边界（9）
 │   ├── scenes/                           # 现场卡：谈工资/被解除/拒签/门禁/递监察/开庭/社保公积金/律师费/系统留痕（9）
 │   └── precedents/                       # 判例卡：加班举证/年假记录/考勤表风险/裁判指引/引用纪律（5）
 ├── data/                                 # 地方口径数据源（唯一来源）
@@ -221,7 +221,7 @@ python3 scripts/check_case.py --case-dir . --strict
 
 ## 五之三、文件规范与脱敏
 
-**文件规范**：目录 `01–06` 固定，扩展只允许 `07`、`08_辅助工具`、`律师交接包`；标准件不带日期、依据件带 `YYYYMMDD`；同一夹内"先编号 → 再日期 → 标准件在前"；每个文本加「文头卡」标状态。细则见 `references/norms/case-file-standard.md`。
+**文件规范**：目录 `01–06` 固定，扩展只允许 `07`、`08_辅助工具`、`律师交接包`；标准件不带日期、依据件带 `YYYYMMDD`；同一夹内"先编号 → 再日期 → 标准件在前"；每个文本加「文头卡」标状态。细则见 `references/norms/case-file-standard.md`；**装订顺序与册内页码**（序号＝装订序、页脚只标「第 X 页／共 N 页」、只出示件不占页、附页并入本件）见 `references/norms/evidence-binding.md`。
 
 **律师交接包**：固定四件、顺序不可调（先判断接不接 → 再谈钱 → 再交料 → 再逐条问）。建卷时直接生成：
 

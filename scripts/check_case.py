@@ -157,7 +157,9 @@ def check_case_json(case_dir, r):
 
 def load_evidence_ids(path):
     txt = open(path, encoding="utf-8").read()
-    ids = re.findall(r"^\|\s*\*{0,2}(\d{1,2}[a-c]?)\*{0,2}\s*\|", txt, re.M)
+    # 兼容两种清单首列：| 01 | …（编号在首列）与 | P | 01 | …（首列是组别）
+    ids = re.findall(
+        r"^\|\s*(?:[A-Za-z]{1,2}\s*\|\s*)?\*{0,2}(\d{1,2}[a-c]?)\*{0,2}\s*\|", txt, re.M)
     return txt, ids
 
 
