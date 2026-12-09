@@ -342,7 +342,7 @@ def collect(ids, man, expiry):
     return lines, problems
 
 
-def write_pack(label, lines, man, extras=()):
+def write_pack(label, lines, man, extras=(), apply_list=()):
     """把取到的件复制进 99_打印包/<业务线>/，并写一张封面清单。"""
     outdir = os.path.join(PACK, label)
     os.makedirs(outdir, exist_ok=True)
@@ -356,6 +356,12 @@ def write_pack(label, lines, man, extras=()):
         dst = os.path.join(outdir, base if base.startswith(no) else f"{no}-{base}")
         shutil.copy2(f, dst)
         cover.append(f'| {no} | {name} | {man[no]["copies"]} | `{rel}` |')
+    if apply_list:
+        cover += ["", "## 申请材料（不占证据号，与证据分开摆放）", "",
+                  "| 材料 | 份数 | 形式 | 权威源 |", "|---|---|---|---|"]
+        for it in apply_list:
+            src = (it["raw"] or "—").replace("`", "")
+            cover.append(f'| {it["name"]} | {it["copies"]} | {it["form"]} | {src} |')
     if extras:
         cover += ["", "## 另备（不占证据号，按现场卡自备）", ""]
         cover += [f"- {x}" for x in extras]
@@ -438,6 +444,9 @@ def main():
         print(f"编号：{'、'.join(want)}")
         if extra:
             print("另备（不占证据号，按现场卡自备）：" + "、".join(extra))
+        if apply_list and lab == label:
+            print("申请材料（不占证据号，另带）：" + "；".join(
+                f'{x["name"]}（{x["copies"]}，{x["form"]}）' for x in apply_list))
         print()
         got, prob = collect(want, man, expiry)
         total += len(got)
@@ -448,7 +457,7 @@ def main():
         if a.dry_run:
             print(f"（--dry-run）将复制 {len(got)} 个文件到 {os.path.relpath(os.path.join(PACK, lab), ROOT)}/")
             continue
-        write_pack(lab, got, man, extra)
+        write_pack(lab, got, man, extra, apply_list if lab == label else ())
 
     if a.check_only:
         print(f"体检结束：{total} 个文件可解析，{problems} 处问题")
