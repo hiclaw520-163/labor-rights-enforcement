@@ -526,7 +526,7 @@ def check_single_source(case_dir, r):
                     copies.append(os.path.relpath(os.path.join(dirpath, fn), case_dir))
         if copies:
             problems.append(
-                "05_递交材料 里有 %d 个证据副本（应只放清单/索引/说明，递件时用 "
+                "05_递交材料 里有 %d 个证据副本（应只放清单/现场卡/核对表/说明，递件时用 "
                 "scripts/build_submission_pack.py 现取）：\n%s"
                 % (len(copies), "\n".join(copies[:8]) + ("\n…" if len(copies) > 8 else ""))
             )
