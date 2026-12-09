@@ -65,38 +65,60 @@ def strip_fences(text):
 
 
 def parse_manifest():
-    """返回 {编号: {"name":..., "copies":..., "form":..., "paths":[...], "note":...}}
-    两种清单排版都认：六列「编号｜材料｜份数｜形式｜权威源｜打印说明」，
-    七列「组｜编号｜材料｜份数｜形式｜权威源｜打印说明」（组在前时自动右移一列）。
+    """返回 (items, apply_list)。
+
+    items：{编号: {...}}，读「证据材料总表」——七列 `组｜编号｜材料｜份数｜形式｜权威源｜打印说明`
+           （六列旧版 `编号｜材料｜…` 也认，组列在前时编号自动右移一列）；
+    apply_list：[{name, copies, form, paths, raw, note}]，读「申请材料（不占证据号）」表。
     """
     text = strip_fences(read(MANIFEST))
-    out = {}
+    items, apply_list = {}, []
+    section = ""
     for line in text.splitlines():
-        if not line.strip().startswith("|"):
+        st = line.strip()
+        if line.startswith("#"):
+            section = "apply" if "申请材料" in line else (
+                "evidence" if "证据" in line else "")
             continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if not st.startswith("|"):
+            continue
+        cells = [c.strip() for c in st.strip("|").split("|")]
+        if not cells:
+            continue
+        if all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
+            continue          # 表头分隔行
         base = None
-        if re.fullmatch(NUM, cells[0] if cells else ""):
+        if re.fullmatch(NUM, cells[0]):
             base = 0
         elif len(cells) > 1 and re.fullmatch(NUM, cells[1]):
             base = 1
         if base is None:
+            # 不占证据号的「申请材料」行：表头与分隔行跳过
+            if section == "apply" and len(cells) >= 4 and cells[0] not in ("材料", "组", "编号"):
+                raw = cells[3]
+                apply_list.append({
+                    "name": cells[0],
+                    "copies": cells[1],
+                    "form": cells[2],
+                    "paths": [p for p in CODE_SPAN.findall(raw) if "/" in p],
+                    "raw": raw,
+                    "note": cells[5] if len(cells) > 5 else "",
+                })
             continue
         no = cells[base]
         rest = cells[base + 1:]
         if len(rest) < 4:
             continue
         raw = rest[3]
-        paths = [p for p in CODE_SPAN.findall(raw) if "/" in p]
-        out[no] = {
+        items[no] = {
             "name": rest[0],
             "copies": rest[1],
             "form": rest[2],
-            "paths": paths,
+            "paths": [p for p in CODE_SPAN.findall(raw) if "/" in p],
             "raw": raw,
             "note": rest[4] if len(rest) > 4 else "",
         }
-    return out
+    return items, apply_list
 
 
 def expand_nums(cell):
@@ -129,12 +151,14 @@ def find_card(no):
 
 
 def parse_card(path):
-    """读现场办理卡的编号表，返回 (交, 备)。
+    """读现场办理卡的编号表，返回 (交, 备, 另备)。
+
     只认第一列是「编号」的表；某格写「交」进交、写「备」进备，没写按交算。
-    「申请材料」「工具」这类不占证据号的行（编号格无数字）自动跳过。
+    编号格没有数字的行（「申请材料」「工具」等，不占证据号）收进「另备」，
+    在打印包封面列成一节，提醒按现场卡自备——不假装它是编号件。
     """
     text = strip_fences(read(path))
-    take, spare, hdr, numbered = [], [], None, False
+    take, spare, extras, hdr, numbered = [], [], [], None, False
     for line in text.splitlines():
         s = line.strip()
         if not s.startswith("|"):
@@ -150,19 +174,24 @@ def parse_card(path):
         if not numbered:
             continue
         ids = expand_nums(cells[0])
-        if not ids:
-            continue
         mark = ""
         for c in reversed(cells[1:]):
             c2 = re.sub(r"[`*\s]", "", c)
             if c2 in ("交", "备", "现场用", "只出示"):
                 mark = c2
                 break
+        if not ids:
+            label = re.sub(r"[`*\s]", "", cells[0])
+            if label and label not in ("待填", "编号", "组", "材料"):
+                row = f"{label}·{cells[1]}" if len(cells) > 1 and cells[1] else label
+                if row not in extras:
+                    extras.append(row)
+            continue
         bucket = spare if mark == "备" else take
         for i in ids:
             if i not in bucket:
                 bucket.append(i)
-    return take, spare
+    return take, spare, extras
 
 
 def parse_check_table():
@@ -195,6 +224,7 @@ def parse_check_table():
             "name": m.group(2),
             "ids": expand_nums(cells[1]),
             "spare": expand_nums(cells[2]) if len(cells) > 2 else [],
+            "extras": [],
         }
     return out
 
@@ -209,8 +239,8 @@ def parse_scenarios():
         if not path:
             continue
         nm = re.sub(rf"^{no}_", "", dirname or "")
-        take, spare = parse_card(path)
-        out[no] = {"name": nm, "ids": take, "spare": spare}
+        take, spare, extras = parse_card(path)
+        out[no] = {"name": nm, "ids": take, "spare": spare, "extras": extras}
     if any(v["ids"] or v["spare"] for v in out.values()):
         return out
     return parse_check_table() or out
@@ -312,7 +342,7 @@ def collect(ids, man, expiry):
     return lines, problems
 
 
-def write_pack(label, lines, man):
+def write_pack(label, lines, man, extras=()):
     """把取到的件复制进 99_打印包/<业务线>/，并写一张封面清单。"""
     outdir = os.path.join(PACK, label)
     os.makedirs(outdir, exist_ok=True)
@@ -326,6 +356,9 @@ def write_pack(label, lines, man):
         dst = os.path.join(outdir, base if base.startswith(no) else f"{no}-{base}")
         shutil.copy2(f, dst)
         cover.append(f'| {no} | {name} | {man[no]["copies"]} | `{rel}` |')
+    if extras:
+        cover += ["", "## 另备（不占证据号，按现场卡自备）", ""]
+        cover += [f"- {x}" for x in extras]
     with open(os.path.join(outdir, "00-封面-本次打印清单.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(cover) + "\n")
     print(f"已生成：{os.path.relpath(outdir, ROOT)}/（{len(lines)} 个文件 + 封面清单）")
@@ -350,7 +383,7 @@ def main():
 
     if not os.path.exists(MANIFEST):
         sys.exit(f"找不到取件表：{MANIFEST}")
-    man = parse_manifest()
+    man, apply_list = parse_manifest()
     scen = parse_scenarios()
     expiry = load_expiry(SUB)
 
@@ -361,16 +394,19 @@ def main():
             spare = f"｜备 {'、'.join(v['spare'])}" if v["spare"] else ""
             print(f'  {k}  {v["name"]}：交 {ids}{spare}')
         print(f'\n取件表共 {len(man)} 个编号：{"、".join(man)}')
+        if apply_list:
+            print(f'申请材料（不占证据号）{len(apply_list)} 项：{"、".join(a["name"] for a in apply_list)}')
         if not (a.scenario or a.ids):
             print("\n用 --scenario 01|02|03|04 或 --ids 01,02 生成打印包")
         return
 
-    spare_ids = []
+    spare_ids, extras = [], []
     if a.scenario:
         if a.scenario not in scen:
             sys.exit(f"找不到业务线 {a.scenario} 的现场办理卡：{SUB_REL}/{a.scenario}_*/{CARD}")
         ids = scen[a.scenario]["ids"]
         spare_ids = scen[a.scenario]["spare"]
+        extras = scen[a.scenario]["extras"]
         nm = scen[a.scenario]["name"]
         label = f"{a.scenario}-{nm}"
         if not ids and not spare_ids:
@@ -381,15 +417,17 @@ def main():
         ids = [i.strip() for i in a.ids.split(",") if i.strip()]
         label = "自定义"
 
-    outdir = os.path.join(PACK, label)
-    jobs = [(label, ids)]
+    jobs = [(label, ids, extras)]
     if a.with_backup and spare_ids:
-        jobs.append((f"{label}-备用件", spare_ids))
+        jobs.append((f"{label}-备用件", spare_ids, []))
 
     total, problems = 0, 0
-    for lab, want in jobs:
+    for lab, want, extra in jobs:
         print(f"业务线：{lab}")
-        print(f"编号：{'、'.join(want)}\n")
+        print(f"编号：{'、'.join(want)}")
+        if extra:
+            print("另备（不占证据号，按现场卡自备）：" + "、".join(extra))
+        print()
         got, prob = collect(want, man, expiry)
         total += len(got)
         problems += prob
@@ -399,7 +437,7 @@ def main():
         if a.dry_run:
             print(f"（--dry-run）将复制 {len(got)} 个文件到 {os.path.relpath(os.path.join(PACK, lab), ROOT)}/")
             continue
-        write_pack(lab, got, man)
+        write_pack(lab, got, man, extra)
 
     if a.check_only:
         print(f"体检结束：{total} 个文件可解析，{problems} 处问题")

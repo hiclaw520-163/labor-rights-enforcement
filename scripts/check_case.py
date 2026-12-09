@@ -621,19 +621,30 @@ def check_submission_manifest(case_dir, r):
 
     text = open(man, encoding="utf-8").read()
     in_fence, rows, malformed = False, {}, []
+    apply_rows, section = {}, ""
     for line in text.splitlines():
+        if line.startswith("#"):
+            section = "apply" if "申请材料" in line else (
+                "evidence" if "证据" in line else "")
+            continue
         if line.lstrip().startswith("```"):
             in_fence = not in_fence
             continue
         if in_fence or not line.strip().startswith("|"):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells and all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
+            continue                    # 表头分隔行
         base = None
         if cells and re.fullmatch(r"\d{2}[bc]?", cells[0]):
             base = 0                    # 六列：编号｜材料｜份数｜形式｜权威源｜打印说明
         elif len(cells) > 1 and re.fullmatch(r"\d{2}[bc]?", cells[1]):
             base = 1                    # 七列：组｜编号｜材料｜…
         if base is None:
+            # 申请材料表：不占证据号，但递件当天照样要带，路径也得能取到
+            if section == "apply" and len(cells) >= 4 and cells[0] not in ("材料", "组", "编号"):
+                apply_rows[cells[0]] = [
+                    p for p in re.findall(r"`([^`]+)`", cells[3]) if "/" in p]
             continue
         if len(cells) - base < 6:
             malformed.append(f"{cells[base]}：只有 {len(cells) - base} 列")
@@ -643,8 +654,8 @@ def check_submission_manifest(case_dir, r):
 
     if malformed:
         r.add(BAD, "12. 取件表权威源可达",
-              "以下行不足六列，脚本读不到权威源（表头：编号｜材料｜份数｜形式｜权威源（唯一）｜打印说明）：\n"
-              + "\n".join(malformed[:8]))
+              "以下行不足六列，脚本读不到权威源（七列表头：组｜编号｜材料｜份数｜形式｜权威源（唯一）｜打印说明；"
+              "六列旧版：编号｜材料｜…）：\n" + "\n".join(malformed[:8]))
         return
 
     if not rows:
@@ -653,6 +664,10 @@ def check_submission_manifest(case_dir, r):
 
     missing, empty, owner = [], [], {}
     dup = []
+    for name, paths in apply_rows.items():
+        for p in paths:
+            if not os.path.exists(os.path.normpath(os.path.join(case_dir, p))):
+                missing.append(f"申请材料·{name} → {p}")
     for no, paths in rows.items():
         if not paths:
             empty.append(no)
@@ -681,7 +696,7 @@ def check_submission_manifest(case_dir, r):
         if not hit or parser is None:
             absent.append(no)
             continue
-        take, spare = parser(hit)
+        take, spare, _extra = parser(hit)
         if not (take or spare):
             notes.append(f"{no} 现场卡还没写编号")
             continue
