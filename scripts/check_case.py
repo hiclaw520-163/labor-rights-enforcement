@@ -6,7 +6,7 @@
     python3 scripts/check_case.py --case-dir .        # 体检当前目录
     python3 scripts/check_case.py --case-dir ./某案卷 --strict   # 有警告也返回非 0
 
-检查 14 项：
+检查 15 项：
   1. case.json 结构（申请人/被申请人/请求项/合计）
   2. 请求项求和是否等于 claims_total
   2b. 文书里的「以上…合计」是否等于 claims_total
@@ -22,6 +22,7 @@
  12. 取件表权威源可达（00-清单.md 每一号的路径是否存在、是否一号挂两文件）
  13. 文件归位（02 是否混入方案/话术/测算/研判等过程件）
  14. 闭环导航件（README 状态仪表盘／任务规划.md／办理主线.md 是否在）
+ 15. 同夹第二份说明页（N8：README 之外还有一份导航/说明页即提示并入）
 
 退出码：0 全通过（可有警告）；1 有 ❌；--strict 时警告也返回 1。
 """
@@ -404,6 +405,24 @@ def check_placement(case_dir, r):
                 m = re.search(r"归类[：:]\s*`?([0-9]{2}_[^`\s｜|]+)", head)
                 if (m and not m.group(1).startswith("02_")) or typebad.search(head):
                     wrongcard.append(rel)
+
+    # 第十五节（N8）：每个二级夹只留一份 README 作说明入口
+    dupdesc = []
+    for g in groups:
+        base = os.path.join(ev, g)
+        if not os.path.isdir(base):
+            continue
+        for root, dirs, files in os.walk(base):
+            dirs[:] = [d for d in dirs if not d.startswith(".")]
+            if "README.md" not in files:
+                continue
+            for f in files:
+                if f.lower() in {"00-本夹导航.md", "00-这夹怎么用.md", "00-查询说明.md",
+                                 "本夹放什么.txt", "本夹放什么.md"}:
+                    dupdesc.append(os.path.relpath(os.path.join(root, f), case_dir))
+    if dupdesc:
+        r.add(WARN, f"15. 同夹双说明页（N8，{len(dupdesc)} 份）",
+              "；".join(dupdesc[:8]) + " → 内容并入该夹 README.md 后删除，并同步全库引用")
 
     if suspects or wrongcard:
         detail = []
