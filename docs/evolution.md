@@ -75,6 +75,7 @@
 | EV-053 | v1.17.0 | 新增《新会话启动卡》模板：一页装案情/进度/钱/日历/导航/待拍板/硬规矩，放 `06_行动时间线/` | 跨会话接手只有三步文字，每次新会话仍要复述案情；根目录又有白名单，启动卡不能放根目录。做成模板放 06，新会话第一句读它 | `assets/templates/session-start-card-template.md`、`references/norms/case-file-standard.md` |
 | EV-054 | v1.17.0 | 新增《对外分享前检查表》：方法可共享、证据不共享；四查＋只发单文件 | 给同事、群里发方法材料时，容易顺手把姓名、单位、金额、流程编号甚至证据截图带出去；此前的脱敏规范只管案卷外发，没有「分享方法」这一场景 | `assets/checklists/share-before-sending-checklist.md`、`references/norms/desensitization.md` |
 | EV-055 | v1.17.0 | 新增《资产摸底》程序卡：六个官方入口、逐项读法、记录表、三条红线 | 请律师付全款前不知道公司是否已被执行、终本、质押、破产，赢了也可能拿不到钱；公开查询入口散落各处，且容易把第三方平台当权威 | `references/process/asset-discovery.md`、`references/process/enforcement.md` |
+| EV-056 | v1.21.0 | `05_递交材料` 取消 `01-按业务取件索引.md`：业务线要哪几号回到四张现场卡的编号表（末列「交/备」）；`build_submission_pack.py` 改读卡、兼容七列清单（组在前） | 索引与现场卡是同一件事的两份表，案卷侧实际按卡决策，索引成了「改一处漏一处」的第二套；同时清单早已是七列（`组｜编号｜…`），脚本按六列解析，对真案卷直接读到 0 个编号——纸面规则跑不动实物 | `scripts/build_submission_pack.py`、`scripts/init_case.py`、`scripts/check_case.py`、`norms/case-file-standard.md` |
 
 ## 二、按主题看演进逻辑
 

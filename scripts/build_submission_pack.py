@@ -12,11 +12,12 @@
   python3 scripts/build_submission_pack.py --case-dir . --scenario 01 --check-only   # 只体检不复制
   python3 scripts/build_submission_pack.py --case-dir . --ids 01,02,04 --dry-run
 
-约定：<案卷>/02_证据材料/05_递交材料/ 下必须有 00-清单.md 与 01-按业务取件索引.md。
+约定：<案卷>/02_证据材料/05_递交材料/ 下必须有 00-清单.md；各业务线「要哪几号」写在
+      05_递交材料/01_劳动监察/00-现场办理卡.md 等四张现场卡的编号表里（交/备分列）。
 
 规则：
   1. 编号、路径一律从 05_递交材料/00-清单.md 解析，脚本里不写死任何文件路径；
-  2. 业务线编号从 05_递交材料/01-按业务取件索引.md 解析；
+  2. 业务线编号从该业务线夹的 00-现场办理卡.md 编号表解析，「交」进打印包，「备」进备用件；
   3. 不覆盖原件、不改名原件，只复制到 99_打印包/（生成物，可随时删）；
   4. 缺失文件、同一编号多个候选、有效期类证据过期，一律报红。
 """
@@ -32,7 +33,8 @@ SUB_REL = os.path.join("02_证据材料", "05_递交材料")
 ROOT = "."
 SUB = "."
 MANIFEST = "00-清单.md"
-INDEX = "01-按业务取件索引.md"
+CARD = "00-现场办理卡.md"          # 每个业务线夹一份，带编号表（交/备）
+CHECK = "00-业务线核对表.md"        # 生成件；现场卡没写编号时退到这里读表二
 PACK = "99_打印包"
 
 # 有效期类证据：编号 -> (有效期天数, 说明)。可被 <案卷>/05_递交材料/00-有效期.json 覆盖/扩充
@@ -63,70 +65,155 @@ def strip_fences(text):
 
 
 def parse_manifest():
-    """返回 {编号: {"name":..., "copies":..., "form":..., "paths":[...], "note":...}}"""
+    """返回 {编号: {"name":..., "copies":..., "form":..., "paths":[...], "note":...}}
+    两种清单排版都认：六列「编号｜材料｜份数｜形式｜权威源｜打印说明」，
+    七列「组｜编号｜材料｜份数｜形式｜权威源｜打印说明」（组在前时自动右移一列）。
+    """
     text = strip_fences(read(MANIFEST))
     out = {}
     for line in text.splitlines():
         if not line.strip().startswith("|"):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) < 6:
+        base = None
+        if re.fullmatch(NUM, cells[0] if cells else ""):
+            base = 0
+        elif len(cells) > 1 and re.fullmatch(NUM, cells[1]):
+            base = 1
+        if base is None:
             continue
-        m = re.fullmatch(NUM, cells[0])
-        if not m:
+        no = cells[base]
+        rest = cells[base + 1:]
+        if len(rest) < 4:
             continue
-        no = cells[0]
-        raw = cells[4]
+        raw = rest[3]
         paths = [p for p in CODE_SPAN.findall(raw) if "/" in p]
         out[no] = {
-            "name": cells[1],
-            "copies": cells[2],
-            "form": cells[3],
+            "name": rest[0],
+            "copies": rest[1],
+            "form": rest[2],
             "paths": paths,
             "raw": raw,
-            "note": cells[5] if len(cells) > 5 else "",
+            "note": rest[4] if len(rest) > 4 else "",
+        }
+    return out
+
+
+def expand_nums(cell):
+    """展开编号格：支持 01、01/02、16–19、04b、全 这些写法。"""
+    s = re.sub(r"[`*]", "", cell)
+    ids = []
+    for m in re.finditer(r"(?<!\d)(\d{2})\s*[–\-~至]\s*(\d{2})(?!\d)", s):
+        a, b = int(m.group(1)), int(m.group(2))
+        for i in range(min(a, b), max(a, b) + 1):
+            t = f"{i:02d}"
+            if t not in ids:
+                ids.append(t)
+    for t in re.findall(r"(?<![\d.])\d{2}[bc]?(?![\d.])", s):
+        if t not in ids:
+            ids.append(t)
+    return ids
+
+
+def find_card(no):
+    """按目录前缀找业务线夹与它的现场办理卡。"""
+    if not os.path.isdir(SUB):
+        return None, None
+    for name in sorted(os.listdir(SUB)):
+        if not re.match(rf"^{no}_", name):
+            continue
+        p = os.path.join(SUB, name, CARD)
+        if os.path.exists(p):
+            return p, name
+    return None, None
+
+
+def parse_card(path):
+    """读现场办理卡的编号表，返回 (交, 备)。
+    只认第一列是「编号」的表；某格写「交」进交、写「备」进备，没写按交算。
+    「申请材料」「工具」这类不占证据号的行（编号格无数字）自动跳过。
+    """
+    text = strip_fences(read(path))
+    take, spare, hdr, numbered = [], [], None, False
+    for line in text.splitlines():
+        s = line.strip()
+        if not s.startswith("|"):
+            hdr, numbered = None, False
+            continue
+        cells = [c.strip() for c in s.strip().strip("|").split("|")]
+        if hdr is None:
+            hdr = cells
+            numbered = bool(cells) and "编号" in cells[0]
+            continue
+        if all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
+            continue
+        if not numbered:
+            continue
+        ids = expand_nums(cells[0])
+        if not ids:
+            continue
+        mark = ""
+        for c in reversed(cells[1:]):
+            c2 = re.sub(r"[`*\s]", "", c)
+            if c2 in ("交", "备", "现场用", "只出示"):
+                mark = c2
+                break
+        bucket = spare if mark == "备" else take
+        for i in ids:
+            if i not in bucket:
+                bucket.append(i)
+    return take, spare
+
+
+def parse_check_table():
+    """退路：读 00-业务线核对表.md 的「表二 四条业务线带件口径」。"""
+    p = os.path.join(SUB, CHECK)
+    if not os.path.exists(p):
+        return {}
+    text = strip_fences(read(p))
+    sec, grab = [], False
+    for line in text.splitlines():
+        if line.startswith("#"):
+            if grab:
+                break
+            grab = ("业务线" in line) and ("带件" in line)
+            continue
+        if grab:
+            sec.append(line)
+    out = {}
+    for line in sec:
+        s = line.strip()
+        if not s.startswith("|"):
+            continue
+        cells = [c.strip() for c in s.strip().strip("|").split("|")]
+        if len(cells) < 2:
+            continue
+        m = re.match(r"[`*\s]*(\d{2})_([^`/|\s]+)", cells[0])
+        if not m:
+            continue
+        out[m.group(1)] = {
+            "name": m.group(2),
+            "ids": expand_nums(cells[1]),
+            "spare": expand_nums(cells[2]) if len(cells) > 2 else [],
         }
     return out
 
 
 def parse_scenarios():
-    """返回 {业务字母: {"name":..., "ids":[...], "all":bool}}
-    只读「要哪几号」那一列（第 4 列），避免误抓部门名/日期里的数字。
+    """返回 {代号: {"name":..., "ids":[交], "spare":[备]}}。
+    先读四张现场卡的编号表；卡里一个编号都没写，再退到 00-业务线核对表的表二。
     """
-    text = strip_fences(read(INDEX))
     out = {}
-    for line in text.splitlines():
-        if not line.strip().startswith("|"):
+    for no in ("01", "02", "03", "04"):
+        path, dirname = find_card(no)
+        if not path:
             continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) < 5:
-            continue
-        m = re.match(r"\**\s*(\d{2})\s", cells[0])
-        if not m:
-            continue
-        key = m.group(1)
-        spec = cells[3]
-        ids = []
-        # 先展开所有区间（支持 01–19、21–25、27–30 这种多段写法）
-        for m in re.finditer(r"(?<!\d)(\d{2})\s*[–\-~]\s*(\d{2})(?!\d)", spec):
-            start, end = int(m.group(1)), int(m.group(2))
-            for i in range(min(start, end), max(start, end) + 1):
-                tok = f"{i:02d}"
-                if tok not in ids:
-                    ids.append(tok)
-        # 再收显式写出的编号（含 04b/04c/05b/07b 子号）
-        for tok in re.findall(r"(?<![\d.])\d{2}[bc]?(?![\d.])", spec):
-            if tok not in ids:
-                ids.append(tok)
-        # 最后处理排除：支持“不带 20/23/26；……”（排除段写在最前）
-        for ex in re.findall(r"(?:不带|除外|不含)([^；;|]*)", spec):
-            for tok in re.findall(r"(?<![\d.])\d{2}[bc]?(?![\d.])", ex):
-                if tok in ids:
-                    ids.remove(tok)
-        nm = re.sub(r"\*\*", "", cells[0]).strip()
-        nm = re.sub(r"^\d{2}\s*", "", nm).strip()   # 去掉行首代号，避免打印成 "A  A 劳动监察"
-        out[key] = {"name": nm, "ids": ids}
-    return out
+        nm = re.sub(rf"^{no}_", "", dirname or "")
+        take, spare = parse_card(path)
+        out[no] = {"name": nm, "ids": take, "spare": spare}
+    if any(v["ids"] or v["spare"] for v in out.values()):
+        return out
+    return parse_check_table() or out
 
 
 def resolve(path_field):
@@ -194,55 +281,8 @@ def check_expiry(no, files, expiry):
     return warn
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--case-dir", default=".")
-    ap.add_argument("--scenario", choices=["01", "02", "03", "04"])
-    ap.add_argument("--ids")
-    ap.add_argument("--list", action="store_true")
-    ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--check-only", action="store_true")
-    ap.add_argument("--with-backup", action="store_true", help="同时生成“其它/备用件”子夹")
-    a = ap.parse_args()
-
-    global ROOT, SUB, MANIFEST, INDEX, PACK
-    ROOT = os.path.abspath(a.case_dir)
-    SUB = os.path.join(ROOT, SUB_REL)
-    MANIFEST = os.path.join(SUB, "00-清单.md")
-    INDEX = os.path.join(SUB, "01-按业务取件索引.md")
-    PACK = os.path.join(SUB, "99_打印包")
-
-    if not os.path.exists(MANIFEST):
-        sys.exit(f"找不到取件表：{MANIFEST}")
-    man = parse_manifest()
-    scen = parse_scenarios()
-    expiry = load_expiry(SUB)
-
-    if a.list or not (a.scenario or a.ids):
-        print("业务线：")
-        for k, v in scen.items():
-            print(f'  {k}  {v["name"]}：{"、".join(v["ids"])}')
-        print(f'\n取件表共 {len(man)} 个编号：{"、".join(man)}')
-        if not (a.scenario or a.ids):
-            print("\n用 --scenario 01|02|03|04 或 --ids 01,02 生成打印包")
-        return
-
-    if a.scenario:
-        if a.scenario not in scen:
-            sys.exit(f"索引里找不到业务线 {a.scenario}")
-        ids = scen[a.scenario]["ids"]
-        nm = re.sub(r"^\**\s*\d{2}\s*", "", scen[a.scenario]["name"]).strip()
-        label = f"{a.scenario}-{nm}"
-        if not ids:
-            sys.exit(f"业务线 {a.scenario} 还没填编号：先在 01-按业务取件索引.md 的「要哪几号」列写入编号")
-    else:
-        ids = [i.strip() for i in a.ids.split(",") if i.strip()]
-        label = "自定义"
-
-    outdir = os.path.join(PACK, label)
-    print(f"业务线：{label}")
-    print(f"编号：{'、'.join(ids)}\n")
-
+def collect(ids, man, expiry):
+    """逐个编号去权威源取件，返回 ([(编号, 件名, 相对路径, 绝对路径)], 问题数)。"""
     problems, lines = 0, []
     for no in ids:
         item = man.get(no)
@@ -269,16 +309,12 @@ def main():
                 size = 0
             print(f"  ✓ {no} {os.path.basename(f)}  ({size/1024:.0f} KB)")
             lines.append((no, item["name"], rel, f))
+    return lines, problems
 
-    print()
-    if a.check_only:
-        print(f"体检结束：{len(lines)} 个文件可解析，{problems} 处问题")
-        sys.exit(1 if problems else 0)
 
-    if a.dry_run:
-        print(f"（--dry-run）将复制 {len(lines)} 个文件到 {os.path.relpath(outdir, ROOT)}/")
-        return
-
+def write_pack(label, lines, man):
+    """把取到的件复制进 99_打印包/<业务线>/，并写一张封面清单。"""
+    outdir = os.path.join(PACK, label)
     os.makedirs(outdir, exist_ok=True)
     stamp = dt.date.today().strftime("%Y%m%d")
     cover = [f"# 打印包 {label}（{stamp} 生成）\n",
@@ -292,8 +328,82 @@ def main():
         cover.append(f'| {no} | {name} | {man[no]["copies"]} | `{rel}` |')
     with open(os.path.join(outdir, "00-封面-本次打印清单.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(cover) + "\n")
-
     print(f"已生成：{os.path.relpath(outdir, ROOT)}/（{len(lines)} 个文件 + 封面清单）")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--case-dir", default=".")
+    ap.add_argument("--scenario", choices=["01", "02", "03", "04"])
+    ap.add_argument("--ids")
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--check-only", action="store_true")
+    ap.add_argument("--with-backup", action="store_true", help="同时生成“其它/备用件”子夹")
+    a = ap.parse_args()
+
+    global ROOT, SUB, MANIFEST, PACK
+    ROOT = os.path.abspath(a.case_dir)
+    SUB = os.path.join(ROOT, SUB_REL)
+    MANIFEST = os.path.join(SUB, "00-清单.md")
+    PACK = os.path.join(SUB, "99_打印包")
+
+    if not os.path.exists(MANIFEST):
+        sys.exit(f"找不到取件表：{MANIFEST}")
+    man = parse_manifest()
+    scen = parse_scenarios()
+    expiry = load_expiry(SUB)
+
+    if a.list or not (a.scenario or a.ids):
+        print("业务线：")
+        for k, v in scen.items():
+            ids = "、".join(v["ids"]) or "（未填）"
+            spare = f"｜备 {'、'.join(v['spare'])}" if v["spare"] else ""
+            print(f'  {k}  {v["name"]}：交 {ids}{spare}')
+        print(f'\n取件表共 {len(man)} 个编号：{"、".join(man)}')
+        if not (a.scenario or a.ids):
+            print("\n用 --scenario 01|02|03|04 或 --ids 01,02 生成打印包")
+        return
+
+    spare_ids = []
+    if a.scenario:
+        if a.scenario not in scen:
+            sys.exit(f"找不到业务线 {a.scenario} 的现场办理卡：{SUB_REL}/{a.scenario}_*/{CARD}")
+        ids = scen[a.scenario]["ids"]
+        spare_ids = scen[a.scenario]["spare"]
+        nm = scen[a.scenario]["name"]
+        label = f"{a.scenario}-{nm}"
+        if not ids and not spare_ids:
+            sys.exit(f"业务线 {a.scenario} 还没写编号：在 {SUB_REL}/{a.scenario}_*/{CARD} 的编号表里填「编号」和「交/备」")
+        if not ids:
+            sys.exit(f"业务线 {a.scenario} 只有「备」没有「交」：这份不该单独出打印包，或把要交的改成「交」")
+    else:
+        ids = [i.strip() for i in a.ids.split(",") if i.strip()]
+        label = "自定义"
+
+    outdir = os.path.join(PACK, label)
+    jobs = [(label, ids)]
+    if a.with_backup and spare_ids:
+        jobs.append((f"{label}-备用件", spare_ids))
+
+    total, problems = 0, 0
+    for lab, want in jobs:
+        print(f"业务线：{lab}")
+        print(f"编号：{'、'.join(want)}\n")
+        got, prob = collect(want, man, expiry)
+        total += len(got)
+        problems += prob
+        print()
+        if a.check_only:
+            continue
+        if a.dry_run:
+            print(f"（--dry-run）将复制 {len(got)} 个文件到 {os.path.relpath(os.path.join(PACK, lab), ROOT)}/")
+            continue
+        write_pack(lab, got, man)
+
+    if a.check_only:
+        print(f"体检结束：{total} 个文件可解析，{problems} 处问题")
+        sys.exit(1 if problems else 0)
     if problems:
         print(f"注意：仍有 {problems} 处问题未解决，先补齐再打印")
         sys.exit(1)

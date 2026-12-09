@@ -592,6 +592,19 @@ def check_single_source(case_dir, r):
     else:
         r.add(OK, "11. 单一数据源与金额复算", "；".join(notes))
 
+def _load_card_parser():
+    """借用 build_submission_pack.parse_card 读现场卡的编号表（同目录脚本，纯函数）。"""
+    import sys
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        from build_submission_pack import parse_card
+        return parse_card
+    except Exception:
+        return None
+
+
 def check_submission_manifest(case_dir, r):
     """第 12 项：取件表可达性。
 
@@ -615,13 +628,18 @@ def check_submission_manifest(case_dir, r):
         if in_fence or not line.strip().startswith("|"):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if not cells or not re.fullmatch(r"\d{2}[bc]?", cells[0]):
+        base = None
+        if cells and re.fullmatch(r"\d{2}[bc]?", cells[0]):
+            base = 0                    # 六列：编号｜材料｜份数｜形式｜权威源｜打印说明
+        elif len(cells) > 1 and re.fullmatch(r"\d{2}[bc]?", cells[1]):
+            base = 1                    # 七列：组｜编号｜材料｜…
+        if base is None:
             continue
-        if len(cells) < 6:
-            malformed.append(f"{cells[0]}：只有 {len(cells)} 列")
+        if len(cells) - base < 6:
+            malformed.append(f"{cells[base]}：只有 {len(cells) - base} 列")
             continue
-        paths = [p for p in re.findall(r"`([^`]+)`", cells[4]) if "/" in p]
-        rows[cells[0]] = paths
+        paths = [p for p in re.findall(r"`([^`]+)`", cells[base + 4]) if "/" in p]
+        rows[cells[base]] = paths
 
     if malformed:
         r.add(BAD, "12. 取件表权威源可达",
@@ -646,12 +664,34 @@ def check_submission_manifest(case_dir, r):
                 dup.append(f"{owner[p]} 与 {no} 都指向 {p}")
             owner.setdefault(p, no)
 
-    idx = os.path.join(sub, "01-按业务取件索引.md")
     notes = [f"{len(rows)} 个编号，权威源全部可达"]
-    if not os.path.exists(idx):
-        notes.append("缺 01-按业务取件索引.md")
     if empty:
         notes.append("未给路径：" + "、".join(empty))
+
+    # 四张现场办理卡：卡在不在、卡里的编号清单有没有
+    stray, absent = [], []
+    parser = _load_card_parser()
+    for no in ("01", "02", "03", "04"):
+        hit = None
+        for name in sorted(os.listdir(sub)):
+            if re.match(rf"^{no}_", name):
+                p = os.path.join(sub, name, "00-现场办理卡.md")
+                hit = p if os.path.exists(p) else None
+                break
+        if not hit or parser is None:
+            absent.append(no)
+            continue
+        take, spare = parser(hit)
+        if not (take or spare):
+            notes.append(f"{no} 现场卡还没写编号")
+            continue
+        for tok in take + spare:
+            if tok not in rows:
+                stray.append(f"{no} 卡里的 {tok}")
+    if absent:
+        notes.append("缺现场办理卡：" + "、".join(absent))
+    if stray:
+        notes.append("卡里有清单没有的编号：" + "、".join(stray[:8]))
 
     if missing:
         r.add(BAD, "12. 取件表权威源可达", "以下路径不存在（改了名或移了位）：\n"
