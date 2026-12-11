@@ -44,7 +44,7 @@ EXPIRY_DEFAULT = {
 EXPIRY_FILE = "00-有效期.json"
 
 CODE_SPAN = re.compile(r"`([^`]+)`")
-NUM = r"\d{2}[bc]?"
+NUM = r"[1-9]-[0-9]{1,2}|\d{2}[bc]?"
 
 
 def read(p):
@@ -122,16 +122,29 @@ def parse_manifest():
 
 
 def expand_nums(cell):
-    """展开编号格：支持 01、01/02、16–19、04b、全 这些写法。"""
+    """展开编号格：支持 3-2、2-1～2-3（组号-组内号）与 01、01/02、16–19、04b、全 这些写法。"""
     s = re.sub(r"[`*]", "", cell)
     ids = []
-    for m in re.finditer(r"(?<!\d)(\d{2})\s*[–\-~至]\s*(\d{2})(?!\d)", s):
+    # 组号-组内号 连写区间：2-1～2-3（同组才展开）
+    for m in re.finditer(r"(?<![\d-])([1-9])-([0-9]{1,2})\s*[–~至]\s*(?=[1-9]-)(\1)-([0-9]{1,2})(?![\d-])", s):
+        a, b = int(m.group(2)), int(m.group(4))
+        for i in range(min(a, b), max(a, b) + 1):
+            t = f"{m.group(1)}-{i}"
+            if t not in ids:
+                ids.append(t)
+    # 旧两位号区间：08–10
+    for m in re.finditer(r"(?<![\d-])(\d{2})\s*[–\-~至]\s*(\d{2})(?![\d-])", s):
         a, b = int(m.group(1)), int(m.group(2))
         for i in range(min(a, b), max(a, b) + 1):
             t = f"{i:02d}"
             if t not in ids:
                 ids.append(t)
-    for t in re.findall(r"(?<![\d.])\d{2}[bc]?(?![\d.])", s):
+    # 单个：组号-组内号（前面不能是数字或连字符，防吃进 2023-11 这类日期）
+    for m in re.finditer(r"(?<![\d-])([1-9]-[0-9]{1,2})(?![\d-])", s):
+        if m.group(1) not in ids:
+            ids.append(m.group(1))
+    # 单个：旧两位号
+    for t in re.findall(r"(?<![\d.-])\d{2}[bc]?(?![\d-])", s):
         if t not in ids:
             ids.append(t)
     return ids
@@ -172,6 +185,8 @@ def parse_card(path):
         if all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
             continue
         if not numbered:
+            continue
+        if cells and "旧" in cells[0]:
             continue
         ids = expand_nums(cells[0])
         mark = ""

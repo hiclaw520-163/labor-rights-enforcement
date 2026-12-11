@@ -52,7 +52,8 @@ compatibility: 需联网核验法条现行有效性
 | 「没证据」「谁举证」 | `norms/evidence-burden.md` | — |
 | 「该收集什么」「什么不能采」「采到什么程度」 | `norms/data-collection.md` | norms/evidence-burden.md、`assets/checklists/collection-checklist.md`、调查取证申请/送达地址确认书模板（assets/templates/） |
 | 「目录怎么排」「文件怎么命名」「谁在前」 | `norms/case-file-standard.md` | 第十四节：闭环导航件（README 仪表盘／任务规划／办理主线／可选的新会话启动卡） |
-| 「怎么装订」「页码怎么标」「交几套」「附页算不算页」 | `norms/evidence-binding.md` | norms/case-file-standard.md 第六节（编号＝装订序） |
+| 「怎么装订」「页码怎么标」「交几套」「附页算不算页」 | `norms/evidence-binding.md` | `norms/evidence-numbering.md`、case-file-standard.md 第六节 |
+| 「编号怎么排」「两套号怎么并」「旧号要不要清」 | `norms/evidence-numbering.md` | norms/evidence-binding.md、norms/case-file-standard.md 第六节 |
 | 「哪些能给别人看」「怎么遮」「给同事发什么」 | `norms/desensitization.md` | norms/data-collection.md、`assets/checklists/collection-checklist.md`、`assets/checklists/share-before-sending-checklist.md` |
 | 「投诉」「劳动局」 | `process/labor-inspection.md` | — |
 | 「仲裁时效」「一裁终局」 | `process/arbitration-process.md` | — |
@@ -107,7 +108,7 @@ compatibility: 需联网核验法条现行有效性
 - 多案布局：每案一个子目录，便于共存与检索。
 - 判断口径：**单案不要套目录**，多一层只会让路径变长、引用容易断；确有第二个案子时再迁进 `cases/`，六个目录整体移动即可。
 - 跨布局迁移：把六个目录 + `case.json` 整体移入/移出 `cases/`，然后修 `case.json.region_profile` 与证据索引里的相对路径（每深一层少一个 `../`）。
-- **证据编号纪律**：证据从 `01` 起连续编号，**一经确定永不改号**；新增只往后补（补号不插号）。编号表以 `02_证据材料/证据清单.md` 为唯一来源，建卷后跑 `scripts/check_case.py` 查缺号与重号。
+- **证据编号纪律**：全卷只有一套编号——`组号-组内号`（如 `1-1`、`3-5`）；组号按证明对象连续排，组内按装订顺序连续排；**编号冻结后只补不插**。旧 `01–27` 连续号、`P/G/A/B/C/D/E` 组字母只允许留在“旧号→新号映射表”和历史归档页。编号表以 `02_证据材料/证据清单.md` 为唯一来源，建卷后跑 `scripts/check_case.py` 查混用、缺组、组内缺号与重号；细则见 `norms/evidence-numbering.md`。
 
 **收件箱**：`00_待归类/` 是骨架的一部分，专门接"建卷之后才拿到的材料"，建卷时自动生成 `README.md` 与 `00-归类台账.md`。规矩：只作中转（7 天内归类完毕），分类由 AI 做，收件箱空了才算处理完。
 
@@ -133,11 +134,11 @@ compatibility: 需联网核验法条现行有效性
 ## 五、脚本速查
 
 - `scripts/init_case.py` — 建卷（见上）；`--lawyer-pack` 同时生成律师交接包四件；建卷即写 `06_行动时间线/00-指挥台.md`（五步指挥线）与 `06_行动时间线/案件办理手册.md`（九节整本）
-- `scripts/fill_evidence.py` — 证据清单自动填充：按争议类型映射「请求项→法律依据→所需证据」，登记已有/缺失后生成**两份**产物——`02_证据材料/证据清单.md`（递交用法定十列：组/编号/名称/证据种类/证据来源/证明目的/项/页数/形式/权威源）与 `02_证据材料/待收集材料清单.md`（内部匹配与缺口，含法律依据、补强建议，不递交），并回写 case.json
+- `scripts/fill_evidence.py` — 证据清单**草稿**生成：按争议类型映射「请求项→法律依据→所需证据」，登记已有/缺失后生成两份产物——`02_证据材料/证据清单.md`（法定十列候选表）与 `02_证据材料/待收集材料清单.md`（内部匹配与缺口，不递交），并回写 case.json。**草稿的连续号不是最终编号**；定稿前必须按 `norms/evidence-numbering.md` 重编为 `组号-组内号`，再跑 `check_case.py`。
 - `scripts/calculate_compensation.py` — N/2N/N+1/二倍工资计算（读 regional-profile.json，`--profile` 可换地区）
 - `scripts/generate_docs.py` — 案卷 → 仲裁申请书 + 证据清单：`--case-dir .` 直接读 `case.json` 与 `03_金额计算/计算数据.json`，金额自动格式化、公式与法律依据自动带入，事实段只出结构不编事实（旧用法 `--input/--out-dir` 保留）
 - `scripts/check_profile.py` — 数据源一致性校验（改 JSON 或切地区后必须运行）
-- `scripts/check_case.py` — 案卷体检：case.json 结构、请求项求和、证据编号连续性、文书引用、占位符、断链、时效节点、命名与律师包、收件箱积压、**外发件脱敏扫描**、**单一数据源与金额复算**、**取件表权威源可达**（递件/交律师前必跑）
+- `scripts/check_case.py` — 案卷体检：case.json 结构、请求项求和、**证据编号分组连续性（混用两套号直接判失败）**、文书引用、占位符、断链、时效节点、命名与律师包、收件箱积压、**外发件脱敏扫描**、**单一数据源与金额复算**、**取件表权威源可达**（递件/交律师前必跑）
 - `scripts/triage_inbox.py` — 扫 `00_待归类/`，按关键词/扩展名给归类建议（只建议不搬，证据类还要定组补号）
 - `scripts/import_legacy.py` — 旧资料库 → 标准案卷：`--init-mapping` 生成映射草稿，`--dry-run/--apply` 复制并重写路径引用，不覆盖、不动旧库
 - `scripts/add_file_cards.py` — 给过程文本批量加「案卷文件卡」：幂等，标准件/律师包/打印母本跳过，可选 `--absorb-map` 标注结论去向
@@ -197,7 +198,7 @@ compatibility: 需联网核验法条现行有效性
 - **标准件不带日期**（`证据清单.md`），依据件带形成日（`YYYYMMDD-主题.md`）——这是排序手段，不是风格；
 - 同一夹内：先编号 → 再日期 → 标准件在前；
 - 每个文本首行下加「文头卡」：类型｜状态（现行/已并入/已过期/历史记录）｜形成日｜归类｜结论已并入；
-- 证据编号 `01` 起永不改号，补号不插号；
+- 证据编号用 `组号-组内号`（如 `3-2`），冻结后只补不插；旧连续号只留在历史映射；
 - 律师交接包固定 00–03 四件、顺序不可调；
 - **`05_递交材料` 是取件台不是装袋区**：只放 `00-清单.md`、四张 `01–04/00-现场办理卡.md`、`00-业务线核对表.md`、`00-有效期.json`、待补与脱敏说明，**不放证据副本**；三张表的列名与列序是脚本契约（细则见 `norms/case-file-standard.md` 第九节 9.2），只填内容不改结构；**`06_行动时间线` 只放出发与回执流程，不放第二套材料编号/份数表**；
 - **`03_金额计算` 四件必须齐**：`计算数据.json`（唯一数值源）＋`计算来源与口径.md`（每个数→证据号→原件）＋`赔偿计算.md`（公式）＋`时效核查.md`（期限）。只放一张结论表＝无头案；

@@ -141,26 +141,31 @@ def render_legal(label: str, evidence: list[dict], status: dict[str, str],
     """递交用证据清单：法定十列，只放可递交字段，不写策略、不写缺口。"""
     today = date.today().isoformat()
     lines = [
-        f"# 证据清单（{label}）",
+        f"# 证据清单（{label}）｜候选草稿",
         "",
-        f"> 生成日期：{today}；填补后即为递交件，随卷三套（1 原件＋2 复印件）。",
+        f"> 生成日期：{today}；**这是候选表，不是最终递交件**。编号按脚本内材料顺序临时生成；定稿前必须按 `references/norms/evidence-numbering.md` 以证明对象重编组、重排组内号，再跑 `check_case.py`。",
         "> **编号顺序＝装订顺序**；页脚只标「第 X 页／共 N 页」，证据号不上纸。",
         "> 表内只写可递交字段：证明目的、证据种类与来源写得越具体，越不容易被质疑来源不明。"
         "规则见 `references/norms/evidence-binding.md`。",
         "",
-        "| 组 | 编号 | 名称 | 证据种类 | 证据来源 | 证明目的 | 项 | 页数 | 形式 | 权威源（唯一） |",
+        "| 组（候选） | 编号（候选） | 名称 | 证据种类 | 证据来源 | 证明目的 | 项 | 页数 | 形式 | 权威源（唯一） |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
-    idx = 0
+    group_order: list[str] = []
+    counters: dict[str, int] = {}
     for e in evidence:
         st = status.get(e["item"], "无")
         if st == "无":
             continue
-        idx += 1
+        key = str(e.get("group", "G"))
+        if key not in group_order:
+            group_order.append(key)
+        g = str(group_order.index(key) + 1)
+        counters[g] = counters.get(g, 0) + 1
         claim = "全部" if "全部" in e["claim"] else e["claim"]
         lines.append(
-            "| {g} | {no:02d} | {item} | {kind} | {src} | {purpose} | {claim} | 待填 | {form} | 待填：`02_证据材料/<材料组>/…` |".format(
-                g=_group_code(e, claim_count), no=idx, item=e["item"], kind=e["kind"],
+            "| {g} | {no} | {item} | {kind} | {src} | {purpose} | {claim} | 待填 | {form} | 待填：`02_证据材料/<材料组>/…` |".format(
+                g=g, no=f"{g}-{counters[g]}", item=e["item"], kind=e["kind"],
                 src=e["source"], purpose=e["purpose"], claim=claim, form=_form_text(st))
         )
     lines += [

@@ -158,9 +158,14 @@ def check_case_json(case_dir, r):
 
 def load_evidence_ids(path):
     txt = open(path, encoding="utf-8").read()
-    # 兼容两种清单首列：| 01 | …（编号在首列）与 | P | 01 | …（首列是组别）
+    # 兼容三种清单首列：
+    #   | 3-2 | …（分组编号，现行）
+    #   | 01 | …（旧连续编号）
+    #   | G | 3-2 | …（首列是组名，第二列才是编号）
     ids = re.findall(
-        r"^\|\s*(?:[A-Za-z]{1,2}\s*\|\s*)?\*{0,2}(\d{1,2}[a-c]?)\*{0,2}\s*\|", txt, re.M)
+        r"^\|\s*(?:[A-Za-z]{1,2}\s*\|\s*)?\*{0,2}"
+        r"([1-9]-\d{1,2}|\d{1,2}[a-c]?)\*{0,2}\s*\|",
+        txt, re.M)
     return txt, ids
 
 
@@ -170,20 +175,56 @@ def check_numbering(case_dir, r):
         r.add(WARN, "3. 未找到证据清单", "跳过编号连续性检查")
         return set()
     txt, ids = load_evidence_ids(p)
-    bases = [int(re.match(r"\d+", i).group()) for i in ids]
-    if not bases:
+    if not ids:
         r.add(WARN, "3. 证据清单未识别到编号行", "检查表格是否为 | 编号 | 开头")
         return set()
+
+    group_ids = [i for i in ids if re.fullmatch(r"[1-9]-\d{1,2}", i)]
+    legacy_ids = [i for i in ids if re.fullmatch(r"\d{1,2}[a-c]?", i)]
+
+    if group_ids and legacy_ids:
+        r.add(BAD, "3. 证据编号混用两套",
+              "同一份清单同时出现「组号-组内号」与旧连续号。现行只允许 1-1～n-m；旧号只能留在历史映射表。")
+        return set(group_ids)
+
+    if group_ids:
+        dup = sorted({i for i in group_ids if group_ids.count(i) > 1})
+        groups: dict[int, list[int]] = {}
+        for i in group_ids:
+            g, n = (int(x) for x in i.split("-"))
+            groups.setdefault(g, []).append(n)
+
+        missing_groups = [g for g in range(1, max(groups) + 1) if g not in groups]
+        missing_items = []
+        for g, nums in sorted(groups.items()):
+            top = max(nums)
+            missing = [n for n in range(1, top + 1) if n not in nums]
+            if missing:
+                missing_items.append(f"第{g}组缺：" + "、".join(f"{g}-{n}" for n in missing))
+
+        if dup:
+            r.add(BAD, "3. 证据编号重号", "重：" + "、".join(dup))
+        if missing_groups:
+            r.add(BAD, "3. 证据组号缺号", "缺组：" + "、".join(str(g) for g in missing_groups))
+        if missing_items:
+            r.add(BAD, "3. 证据组内缺号", "\n".join(missing_items))
+        if not dup and not missing_groups and not missing_items:
+            r.add(OK, "3. 证据编号分组连续",
+                  f"共 {len(group_ids)} 件、{len(groups)} 组（1-1～{max(groups)}-{max(groups[max(groups)])}），无缺号无重号")
+        return set(group_ids)
+
+    # 旧连续编号：保留兼容，只对历史卷使用；新卷应走分组编号
+    bases = [int(re.match(r"\d+", i).group()) for i in legacy_ids]
     top = max(bases)
     present = set(bases)
     missing = [n for n in range(1, top + 1) if n not in present]
-    dup = sorted({i for i in ids if ids.count(i) > 1})
+    dup = sorted({i for i in legacy_ids if legacy_ids.count(i) > 1})
     if missing:
         r.add(BAD, "3. 证据编号缺号", "缺：" + "、".join(f"{n:02d}" for n in missing))
     if dup:
         r.add(BAD, "3. 证据编号重号", "重：" + "、".join(dup))
     if not missing and not dup:
-        r.add(OK, "3. 证据编号连续", f"共 {top} 个主号（含子号 {len(ids)} 行），无缺号无重号")
+        r.add(WARN, "3. 证据编号为旧连续号", f"共 {top} 个主号；新卷应改用「组号-组内号」")
     return {f"{n:02d}" for n in present}
 
 
@@ -202,10 +243,10 @@ def check_refs(case_dir, r, evidence_ids):
             txt = open(os.path.join(base, f), encoding="utf-8").read()
             # 代码块里是示例写法，不是真实引用，先剔除再查
             txt = re.sub(r"```.*?```", "", txt, flags=re.S)
-            for m in re.finditer(r"证据\s*(\d{1,2})", txt):
-                n = f"{int(m.group(1)):02d}"
+            for m in re.finditer(r"证据\s*([1-9]-\d{1,2}|\d{1,2}[a-c]?)", txt):
+                n = m.group(1)
                 if evidence_ids and n not in evidence_ids:
-                    bad.append(f"{f} → 证据 {m.group(1)}")
+                    bad.append(f"{f} → 证据 {n}")
     if bad:
         r.add(BAD, "4. 文书引用了不存在的证据编号", "\n".join(sorted(set(bad))[:10]))
     else:
@@ -680,9 +721,9 @@ def check_submission_manifest(case_dir, r):
         if cells and all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
             continue                    # 表头分隔行
         base = None
-        if cells and re.fullmatch(r"\d{2}[bc]?", cells[0]):
+        if cells and re.fullmatch(r"(?:[1-9]-\d{1,2}|\d{2}[bc]?)", cells[0]):
             base = 0                    # 六列：编号｜材料｜份数｜形式｜权威源｜打印说明
-        elif len(cells) > 1 and re.fullmatch(r"\d{2}[bc]?", cells[1]):
+        elif len(cells) > 1 and re.fullmatch(r"(?:[1-9]-\d{1,2}|\d{2}[bc]?)", cells[1]):
             base = 1                    # 七列：组｜编号｜材料｜…
         if base is None:
             # 申请材料表：不占证据号，但递件当天照样要带，路径也得能取到

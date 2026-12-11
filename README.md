@@ -163,7 +163,7 @@ case.json           # 案件档案（AI 每次读它恢复上下文）
 labor-rights-enforcement/
 ├── SKILL.md                              # 主入口：阶段判断 + 角色守则 + 请律师流程
 ├── README.md                             # 本使用指南
-├── references/                           # 37 张知识卡，分五组（claims 案型 / process 程序 / norms 规范 / scenes 现场 / precedents 判例）
+├── references/                           # 38 张知识卡，分五组（claims 案型 / process 程序 / norms 规范 / scenes 现场 / precedents 判例）
 │   ├── claims/                           # 案型卡：欠薪、全流程、二倍工资、违法解除、加班年假、停工停产（6）
 │   ├── process/                          # 程序卡：监察、仲裁、诉讼、执行、资产摸底、刑事、请律师、律师包（8）
 │   ├── norms/                            # 规范卡：定性、举证、计算、文件规范、装订页码、脱敏、采集、地方口径、边界（9）
@@ -215,13 +215,13 @@ labor-rights-enforcement/
 python3 scripts/check_case.py --case-dir . --strict
 ```
 
-> 会检查：case.json 结构、请求项求和、证据编号缺号/重号、文书引用编号、待填占位符、内部断链、时效节点。递件前必须全绿（占位符只剩个人信息属正常）。
+> 会检查：case.json 结构、请求项求和、证据编号分组连续（混用两套号直接失败）、文书引用编号、待填占位符、内部断链、时效节点。递件前必须全绿（占位符只剩个人信息属正常）。
 
 ---
 
 ## 五之三、文件规范与脱敏
 
-**文件规范**：目录 `01–06` 固定，扩展只允许 `07`、`08_辅助工具`、`律师交接包`；标准件不带日期、依据件带 `YYYYMMDD`；同一夹内"先编号 → 再日期 → 标准件在前"；每个文本加「文头卡」标状态。细则见 `references/norms/case-file-standard.md`；**装订顺序与册内页码**（序号＝装订序、页脚只标「第 X 页／共 N 页」、只出示件不占页、附页并入本件）见 `references/norms/evidence-binding.md`。
+**文件规范**：目录 `01–06` 固定，扩展只允许 `07`、`08_辅助工具`、`律师交接包`；标准件不带日期、依据件带 `YYYYMMDD`；同一夹内"先编号 → 再日期 → 标准件在前"；每个文本加「文头卡」标状态。细则见 `references/norms/case-file-standard.md`；**装订顺序与册内页码**（组内顺序＝装订序、页脚只标「第 X 页／共 N 页」、只出示件不占页、附页并入本件）见 `references/norms/evidence-binding.md`；**编号格式**（`组号-组内号`）见 `references/norms/evidence-numbering.md`。
 
 **律师交接包**：固定四件、顺序不可调（先判断接不接 → 再谈钱 → 再交料 → 再逐条问）。建卷时直接生成：
 
@@ -459,5 +459,5 @@ python3 scripts/check_profile.py
 看 `references/norms/data-collection.md`：按请求项列了「必采／补强／对方掌握（申请调取）」，并给了四条合法性红线（不破解账号、不采第三人信息、不复制商业秘密、录音不剪辑）。要打印就印 `assets/checklists/collection-checklist.md`，一页勾完。
 
 **Q10：怎么知道案卷已经能递了？**
-跑 `python3 scripts/check_case.py --case-dir . --strict`。它查八项：case.json 结构、请求项求和、证据编号缺号/重号、文书引用编号、待填占位符、内部断链、时效节点、命名与律师包四件。全绿再递，占位符只剩身份证号/住址/电话属正常。
+跑 `python3 scripts/check_case.py --case-dir . --strict`。它查八项：case.json 结构、请求项求和、证据编号分组连续、文书引用编号、待填占位符、内部断链、时效节点、命名与律师包四件。全绿再递，占位符只剩身份证号/住址/电话属正常。
 
