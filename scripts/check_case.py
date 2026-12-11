@@ -334,7 +334,7 @@ def check_naming(case_dir, r):
     """第八项：文件与目录命名（防"每个案子一套排版"）。细则见 references/norms/case-file-standard.md。"""
     before = len(r.rows)
     root_dirs = {"00_待归类", "01_当事人信息", "02_证据材料", "03_金额计算", "04_文书草稿",
-                 "05_费用台账", "06_行动时间线", "07_过程与策略", "律师交接包", "08_辅助工具"}
+                 "05_费用台账", "06_行动时间线", "07_过程与策略", "律师交接包", "08_辅助工具", "99_临时"}
     root_files = {"README.md", "案卷说明.md", "case.json", "任务规划.md", "迁移方案.md",
                   "00-新会话启动卡.md"}
 
@@ -349,7 +349,7 @@ def check_naming(case_dir, r):
         elif e not in root_files:
             extra_files.append(e)
     if extra_dirs:
-        r.add(WARN, "根目录有白名单外的目录", "；".join(extra_dirs) + "（扩展只允许 07_过程与策略／08_辅助工具／律师交接包）")
+        r.add(WARN, "根目录有白名单外的目录", "；".join(extra_dirs) + "（扩展只允许 07_过程与策略／08_辅助工具／律师交接包；99_临时 为打印临时区）")
     if extra_files:
         r.add(WARN, "根目录有白名单外的文件", "；".join(extra_files) + "（散落文件请归入对应编号目录）")
 
@@ -423,6 +423,11 @@ def check_placement(case_dir, r):
     okmark = re.compile(r"证据说明|说明页")
     typebad = re.compile(r"类型[：:]\s*[^｜|\n]*(策略|方案|话术|测算|分析|研判|复盘|模板|指引)")
     suspects, wrongcard = [], []
+    ev_list = os.path.join(ev, "证据清单.md")
+    try:
+        ev_text = open(ev_list, encoding="utf-8", errors="ignore").read()
+    except OSError:
+        ev_text = ""
 
     for g in groups:
         base = os.path.join(ev, g)
@@ -433,7 +438,7 @@ def check_placement(case_dir, r):
             for f in files:
                 if not f.lower().endswith((".md", ".txt")) or f.startswith("."):
                     continue
-                if f in std or re.match(r"^(?:[A-Z]\d{2}|\d{2})[a-z]?-", f) or okmark.search(f):
+                if f in std or f in ev_text or re.match(r"^(?:[A-Z]\d{2}|\d{2})[a-z]?-", f) or okmark.search(f):
                     continue
                 rel = os.path.relpath(os.path.join(root, f), case_dir)
                 if word.search(f):
